@@ -1,0 +1,1036 @@
+#!/usr/bin/env python3
+"""
+Open-set evaluation (SPEC section 9).
+
+Design: clusters are built on an UNLABELED reference set only (e.g. a MAWI sample
+plus honeypot traffic); labels are attached afterwards. In each leave-one-host-out
+fold, the connections of the 11 training hosts are assigned to the existing
+clusters (nearest cluster member, within that member's core distance) and each cluster is named by the
+labeled connections it received; clusters that receive none stay unnamed. The
+held-out host is then assigned the same way: named cluster, mixed cluster,
+unnamed cluster, or novel. Compared on the same protocol with JA4T exact
+matching, Gower + HDBSCAN and a supervised random forest (closed-set upper bound).
+
+  python scripts/evaluate.py --model models \
+        --test data/test/cic-ids2017/records/cic_monday.jsonl \
+        --reference data/train/mawi/records/mawi_day1.jsonl \
+                    data/test/honeypot/records/hp-20260928-23.jsonl \
+        --out results/eval_monday
+
+Labels are "family/version" (e.g. windows/10); both levels are evaluated.
+Outputs in --out:
+  summary.txt          main tables at --main-scale
+  metrics.json         all aggregated metrics, reference clustering statistics
+  curves.csv           accuracy vs coverage, assignment threshold scale swept over --scales
+  hosts.csv            per held-out host metrics (incl. unique-fingerprint counts)
+  confusion.csv        true vs predicted label at --main-scale (both levels)
+  clusters_<m>_<fs>.csv  reference clusters with their names when all 12 hosts label them
+  run.json             provenance: arguments, model metadata, data files, library versions
+
+Implementation choices (SPEC 9.4.1): each reference file contributes a uniform random
+sample of --reference-sample connections; each unique feature tuple is fed to HDBSCAN
+min(count, --max-repeat) times, so that chatty tuples do not dominate the density.
+"""
+import argparse
+import csv
+import datetime
+import json
+import os
+import platform
+import random
+import sys
+from collections import Counter, defaultdict
+
+import numpy as np
+import sklearn
+import torch
+from sklearn.cluster import HDBSCAN
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.neighbors import NearestNeighbors
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from reference_labels import CITATIONS, FEATURE_DEPENDENT, SIGNATURE_LABELS, source_stats  # noqa: E402
+from train_encoder import (FEATURE_VERSION, MASK_CONFIGS, NUM_SPECS, TTL_BUCKETS, Encoder,  # noqa: E402
+                           CAT_INDEX, augment, embed_records, featurize, load_jsonl, ttl_bucket)
+
+NOVEL, MIXED, UNNAMED = "novel", "mixed", "unnamed"
+REF_FAMILIES = ("scanner",)               # family that only reference labels give (SPEC 9.4.2)
+LEVELS = ("family", "version")
+REF_PREFIX = "ref:"                       # reference hosts are kept apart from labeled hosts
+
+# Gower baseline: hard features define blocks (exact match), soft features are compared
+# with Gower inside a block. Hard = what the augmentations never change (SPEC 8.2).
+HARD_NUM = {"mss_absent", "df", "ecn_setup", "ts_val_zero", "ts_ecr_nonzero", "urg_ptr_no_flag",
+            "ack_nonzero", "reserved_bits", "payload_in_syn", "isn_eq_dst", "ipid_54321",
+            "present_a2", "present_b"}
+SOFT_NUM = {"win_norm", "win_per_mss_log", "win_is_mss_mult", "mss_log", "ipid_zero", "eol_pad",
+            "ack_bytes_log", "ack_ratio_log", "ttl_change", "ack_win_absent"}
+assert HARD_NUM | SOFT_NUM == {n for n, _ in NUM_SPECS} and not HARD_NUM & SOFT_NUM
+HARD_CAT = (CAT_INDEX["shift"], CAT_INDEX["ttl_bucket"], CAT_INDEX["hs_outcome"])
+SOFT_CAT = ((CAT_INDEX["ipid_change"], "B"),)
+
+JA4T_KIND = {"MSS": "2", "NOP": "1", "WS": "3", "SOK": "4", "TS": "8", "SACK": "5",
+             "TFO": "34", "MPTCP": "30"}
+
+
+def ja4t(rec):
+    """JA4T string window_options_mss_wscale ("00" for an absent option)."""
+    s = rec["syn"]
+    opts = "-".join(JA4T_KIND.get(t, "x") for t in s.get("options") or []) or "00"
+    return f"{s.get('window') or 0}_{opts}_{s.get('mss') or 0:02d}_{s.get('wscale') or 0:02d}"
+
+
+def level_label(label, level):
+    return label.split("/")[0] if level == "family" else label
+
+
+def describe(rec):
+    """Readable summary of the features beyond JA4T, for cluster tables."""
+    s, hs = rec["syn"], rec.get("hs") or {}
+    b = ttl_bucket(s.get("ttl"))
+    ipid = s.get("ipid")
+    parts = [ja4t(rec), f"ttl<={TTL_BUCKETS[b]}" if b < len(TTL_BUCKETS) else "ttl?",
+             "DF" if s.get("df") else "noDF",
+             "ipid=0" if ipid == 0 else "ipid=54321" if ipid == 54321 else "ipid=?" if ipid is None else "ipid"]
+    if s.get("ece") and s.get("cwr"):
+        parts.append("ECN")
+    if not hs:
+        parts.append("no handshake")
+    else:
+        parts.append(f"hs={hs.get('outcome')}")
+        if hs.get("ack_window_bytes") is not None:
+            parts.append(f"ackwin={hs['ack_window_bytes']}")
+        if ipid is not None and hs.get("ack_ipid") is not None:
+            parts.append(f"ipid+{(hs['ack_ipid'] - ipid) % 65536}")
+    return " | ".join(parts)
+
+
+def auto_epsilon(space, model, table, keys, args, aug_p):
+    """Label-free merge distance: how far the distance moves a reference tuple when one training
+    augmentation (path / NAT / middlebox change) is applied. Returns (epsilon, distances)."""
+    rng = random.Random(args.seed)
+    keys = list(keys)
+    if len(keys) > args.epsilon_sample:
+        keys = rng.sample(keys, args.epsilon_sample)
+    orig, aug = [], []
+    for k in keys:
+        r = table.reps[k]
+        f0 = featurize(r, table.a2, table.b)
+        for kind in aug_p:
+            a = augment(r, rng, {x: float(x == kind) for x in aug_p})
+            if featurize(a, table.a2, table.b) != f0:                  # only augmentations that change the tuple
+                orig.append(r)
+                aug.append(a)
+    d = space.pair_dist(model, table.a2, table.b, orig, aug)
+    d = d[np.isfinite(d)]
+    return (float(np.percentile(d, args.epsilon_pct)) if len(d) else 0.0), d
+
+
+# ---------------------------------------------------------------- data
+def sample_reference(paths, n, seed, labeled_hosts, min_dst=100):
+    """Uniform random sample of n connections per file (reservoir), labels stripped. Each record gets
+    the reference label of its source (reference_labels.py), computed over the WHOLE file."""
+    rng = random.Random(seed)
+    out, stats = [], []
+    for fi, path in enumerate(paths):
+        srcs = source_stats(path, min_dst)
+        res, total = [], 0
+        with open(path) as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                if len(res) < n:
+                    res.append(line)
+                else:
+                    j = rng.randrange(total + 1)
+                    if j < n:
+                        res[j] = line
+                total += 1
+        recs = [json.loads(line) for line in res]
+        kept = [r for r in recs if r.get("host") not in labeled_hosts]
+        lab_count = Counter()
+        for r in kept:
+            r.pop("label", None)                                       # unlabeled by design
+            info = srcs.get(r.get("host"), {})
+            r["ref_label"], r["ref_scan"] = info.get("label"), bool(info.get("scanner_behaviour"))
+            r["ref_src"] = f"{fi}:{r.get('host')}"
+            r["host"] = REF_PREFIX + str(r.get("host"))
+            lab_count[r["ref_label"]] += 1
+        stats.append({"path": path, "records": total, "sampled": len(kept),
+                      "dropped_labeled_hosts": len(recs) - len(kept),
+                      "reference_labels_in_sample": {str(k): v for k, v in lab_count.items()}})
+        out.extend(kept)
+    return out, stats
+
+
+class Table:
+    """Unique feature tuples (keys) of one feature set and the (key, host) rows with counts."""
+
+    def __init__(self, recs, fs):
+        a2, b = MASK_CONFIGS[fs]
+        index, self.reps, self.feats, rows = {}, [], [], Counter()
+        self.ref_lab = defaultdict(Counter)                    # key -> reference label counts (None = no label)
+        self.ref_srcs = defaultdict(lambda: defaultdict(set))  # key -> label -> sources (capped)
+        self.ref_sig = defaultdict(lambda: [0, 0])             # key -> [signature-labeled conns, of which scan-like]
+        self.ref_beh = defaultdict(lambda: [0, 0])             # key -> [reference conns, of which from scan-like sources]
+        for r in recs:
+            f = featurize(r, a2, b)
+            k = (tuple(f[0]), f[1], tuple(f[2]), tuple(round(x, 6) for x in f[3]))
+            ki = index.get(k)
+            if ki is None:
+                ki = index[k] = len(self.reps)
+                self.reps.append(r)
+                self.feats.append(f)
+            rows[(ki, r["host"])] += 1
+            if "ref_label" in r:
+                lab = r["ref_label"]
+                self.ref_lab[ki][lab] += 1
+                if lab and len(self.ref_srcs[ki][lab]) < 50:
+                    self.ref_srcs[ki][lab].add(r["ref_src"])
+                if lab in SIGNATURE_LABELS:
+                    self.ref_sig[ki][0] += 1
+                    self.ref_sig[ki][1] += r["ref_scan"]
+                self.ref_beh[ki][0] += 1
+                self.ref_beh[ki][1] += r["ref_scan"]
+        self.fs, self.a2, self.b = fs, a2, b
+        self.row_key = np.array([k for k, _ in rows], dtype=np.int64)
+        self.row_host = np.array([h for _, h in rows])
+        self.row_count = np.array(list(rows.values()), dtype=np.int64)
+        self.n_keys = len(self.reps)
+
+
+# ---------------------------------------------------------------- spaces
+def core_from_neighbours(d, mult, min_samples):
+    """Core distance per row: distance to the min_samples-th nearest point, counting duplicates
+    (mult = multiplicity of each neighbour; rows sorted by distance, the point itself first)."""
+    cum = np.cumsum(mult, axis=1)
+    pos = np.argmax(cum >= min_samples, axis=1)
+    pos = np.where(cum[:, -1] >= min_samples, pos, d.shape[1] - 1)
+    return d[np.arange(len(d)), pos]
+
+
+class EncoderSpace:
+    def __init__(self, E, args):
+        self.E, self.args = E.astype(np.float64), args       # float64: identical tuples must be at distance 0
+        self.eps = 0.0                                        # merge distance and minimum assignment threshold
+
+    def hdbscan(self, points, single=False):
+        if len(points) < self.args.min_cluster_size:
+            return np.full(len(points), -1)
+        return HDBSCAN(min_cluster_size=self.args.min_cluster_size, min_samples=self.args.min_samples,
+                       allow_single_cluster=single,
+                       copy=True).fit_predict(self.E[points])
+
+    def close_pairs(self, keys, eps):
+        """Index pairs (i < j) of `keys` whose embeddings are within eps."""
+        X = self.E[keys]
+        sq = (X * X).sum(1)
+        for i in range(0, len(keys), 1024):
+            d2 = sq[i:i + 1024, None] + sq[None, :] - 2 * X[i:i + 1024] @ X.T   # float64: fine for a threshold
+            for a, b in zip(*np.nonzero(d2 <= eps * eps)):
+                if a + i < b:
+                    yield a + i, b
+
+    def pair_dist(self, model, a2, b, recs_a, recs_b):
+        Ea = embed_records(model, recs_a, a2, b).astype(np.float64)
+        Eb = embed_records(model, recs_b, a2, b).astype(np.float64)
+        return np.linalg.norm(Ea - Eb, axis=1)
+
+    def core_distances(self, points):
+        """HDBSCAN core distance of every distinct key among the fitted points."""
+        uk, cnt = np.unique(points, return_counts=True)
+        k = min(self.args.min_samples, len(uk))
+        d, idx = NearestNeighbors(n_neighbors=k).fit(self.E[uk]).kneighbors(self.E[uk])
+        return dict(zip(uk.tolist(), core_from_neighbours(d, cnt[idx], self.args.min_samples).tolist()))
+
+    def nearest(self, keys, member_keys):
+        """Index into member_keys of each key's nearest member, and the distance."""
+        if not len(member_keys):
+            return np.full(len(keys), -1), np.full(len(keys), np.inf)
+        d, i = NearestNeighbors(n_neighbors=1).fit(self.E[member_keys]).kneighbors(self.E[keys])
+        return i[:, 0], d[:, 0]
+
+
+class GowerSpace:
+    def __init__(self, table, args):
+        self.args = args
+        self.rng = np.random.default_rng(args.seed)
+        groups = {"A1"} | ({"A2"} if table.a2 else set()) | ({"B"} if table.b else set())
+        soft_num = [i for i, (n, g) in enumerate(NUM_SPECS) if n in SOFT_NUM and g in groups]
+        hard_num = [i for i, (n, _) in enumerate(NUM_SPECS) if n in HARD_NUM]
+        soft_cat = [i for i, g in SOFT_CAT if g in groups]
+        self.soft_num, self.hard_num, self.soft_cat = soft_num, hard_num, soft_cat
+        self.block, self.num, self.cat = self._parts(table.feats)
+        self.n_feat = max(len(soft_num) + len(soft_cat), 1)
+        self.range = np.ones(len(soft_num))
+        self.eps = 0.0                                        # merge distance and minimum assignment threshold
+
+    def _parts(self, feats):
+        block = [(tuple(o), tuple(c[i] for i in HARD_CAT), tuple(n[i] for i in self.hard_num)) for o, _, c, n in feats]
+        num = np.array([[f[3][i] for i in self.soft_num] for f in feats],
+                       dtype=np.float64).reshape(len(feats), len(self.soft_num))
+        cat = np.array([[f[2][i] for i in self.soft_cat] for f in feats],
+                       dtype=np.int64).reshape(len(feats), len(self.soft_cat))
+        return block, num, cat
+
+    def close_pairs(self, keys, eps):
+        """Index pairs (i < j) of `keys` in the same block whose Gower distance is within eps."""
+        by_block = defaultdict(list)
+        for i, k in enumerate(keys):
+            by_block[self.block[k]].append(i)
+        for idx in by_block.values():
+            if len(idx) < 2:
+                continue
+            idx = np.array(idx)
+            kk = keys[idx]
+            for s0 in range(0, len(idx), 256):
+                d = self._gower(self.num[kk[s0:s0 + 256]], self.cat[kk[s0:s0 + 256]], self.num[kk], self.cat[kk])
+                for a, b in zip(*np.nonzero(d <= eps)):
+                    if a + s0 < b:
+                        yield idx[a + s0], idx[b]
+
+    def set_range(self, keys):
+        """Numeric ranges from the reference data only (fixed before clustering)."""
+        if len(keys) and self.num.shape[1]:
+            v = self.num[keys]
+            self.range = v.max(0) - v.min(0)
+
+    def pair_dist(self, model, a2, b, recs_a, recs_b):
+        ba, na, ca = self._parts([featurize(r, a2, b) for r in recs_a])
+        bb, nb, cb = self._parts([featurize(r, a2, b) for r in recs_b])
+        d = np.array([self._gower(na[i:i + 1], ca[i:i + 1], nb[i:i + 1], cb[i:i + 1])[0, 0] for i in range(len(ba))])
+        return np.where([x == y for x, y in zip(ba, bb)], d, np.inf)   # other block: never merged
+
+    def _gower(self, num_a, cat_a, num_b, cat_b):
+        """Gower distance between rows of a and rows of b (same block assumed)."""
+        r = self.range
+        dn = np.abs(num_a[:, None, :] - num_b[None, :, :])
+        dn = np.where(r > 0, np.minimum(dn / np.where(r > 0, r, 1), 1.0), (dn > 0).astype(float))
+        dc = (cat_a[:, None, :] != cat_b[None, :, :]).astype(float)
+        return (dn.sum(2) + dc.sum(2)) / self.n_feat
+
+    def hdbscan(self, points, single=True):
+        out, nxt = np.full(len(points), -1), 0
+        by_block = defaultdict(list)
+        for i, p in enumerate(points):
+            by_block[self.block[p]].append(i)
+        for idx in by_block.values():
+            idx = np.array(idx)
+            if len(idx) < self.args.min_cluster_size:
+                continue
+            if len(idx) > self.args.max_block:                   # precomputed matrix must fit in memory
+                idx = np.sort(self.rng.choice(idx, self.args.max_block, replace=False))
+            pts = points[idx]
+            uk, inv = np.unique(pts, return_inverse=True)
+            if len(uk) == 1:
+                lab = np.zeros(len(idx), dtype=int)
+            else:
+                Du = self._gower(self.num[uk], self.cat[uk], self.num[uk], self.cat[uk])
+                lab = HDBSCAN(min_cluster_size=self.args.min_cluster_size, min_samples=self.args.min_samples,
+                              metric="precomputed",
+                              allow_single_cluster=single, copy=True).fit_predict(Du[np.ix_(inv, inv)])
+            ok = lab >= 0
+            out[idx[ok]] = lab[ok] + nxt
+            nxt += lab.max() + 1 if ok.any() else 0
+        return out
+
+    def core_distances(self, points):
+        """HDBSCAN core distance (Gower, within the block) of every distinct key among the fitted points."""
+        uk, cnt = np.unique(points, return_counts=True)
+        mult = dict(zip(uk.tolist(), cnt.tolist()))
+        by_block = defaultdict(list)
+        for k in uk:
+            by_block[self.block[k]].append(int(k))
+        out = {}
+        for ks in by_block.values():
+            ks = np.array(ks)
+            m = np.array([mult[k] for k in ks])
+            for s0 in range(0, len(ks), 64):
+                rows = ks[s0:s0 + 64]
+                d = self._gower(self.num[rows], self.cat[rows], self.num[ks], self.cat[ks])
+                order = np.argsort(d, axis=1)
+                out.update(zip(rows.tolist(), core_from_neighbours(np.take_along_axis(d, order, 1), m[order],
+                                                                    self.args.min_samples).tolist()))
+        return out
+
+    def nearest(self, keys, member_keys):
+        """Nearest member in the same block (other blocks are never compared): index and distance."""
+        idx, dist = np.full(len(keys), -1), np.full(len(keys), np.inf)
+        by_block = defaultdict(list)
+        for j, k in enumerate(member_keys):
+            by_block[self.block[k]].append(j)
+        for i, k in enumerate(keys):
+            js = by_block.get(self.block[k])
+            if js:
+                js = np.array(js)
+                d = self._gower(self.num[k:k + 1], self.cat[k:k + 1], self.num[member_keys[js]], self.cat[member_keys[js]])[0]
+                j = int(np.argmin(d))
+                idx[i], dist[i] = js[j], d[j]
+        return idx, dist
+
+
+# ---------------------------------------------------------------- clustering
+def fit_points(keys, counts, args, rng):
+    rep = np.minimum(counts, args.max_repeat)
+    points = np.repeat(keys, rep)
+    if len(points) > args.max_fit:
+        points = np.sort(rng.choice(points, args.max_fit, replace=False))
+    return points
+
+
+def merge_close(space, points, lab, eps):
+    """Merge HDBSCAN clusters whose closest members are within eps (single linkage over clusters).
+    Plays the role of HDBSCAN's cluster_selection_epsilon, whose scikit-learn implementation fails on
+    data with many duplicate points."""
+    key_lab = {int(p): int(l) for p, l in zip(points, lab) if l >= 0}
+    keys = np.array(sorted(key_lab), dtype=np.int64)
+    kl = np.array([key_lab[k] for k in keys])
+    parent = list(range(int(lab.max()) + 1))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for i, j in space.close_pairs(keys, eps):
+        a, b = find(kl[i]), find(kl[j])
+        if a != b:
+            parent[a] = b
+    roots = {}
+    return np.array([-1 if l < 0 else roots.setdefault(find(int(l)), len(roots)) for l in lab])
+
+
+def fit_clusters(space, keys, counts, args, rng):
+    """HDBSCAN (+ merge) -> key -> cluster, core distance of every member key, number of clusters."""
+    points = fit_points(keys, counts, args, rng)
+    lab = space.hdbscan(points)
+    if space.eps > 0 and len(lab) and lab.max() > 0:
+        lab = merge_close(space, points, lab, space.eps)
+    ids = {}
+    key_cluster = {}
+    for p_, l in zip(points, lab):
+        if l >= 0:
+            key_cluster[int(p_)] = ids.setdefault(int(l), len(ids))
+    core = space.core_distances(points) if key_cluster else {}
+    return key_cluster, {k: core[k] for k in key_cluster}, len(ids)
+
+
+def assign(space, keys, key_cluster, core, scales):
+    """Graph-consistent assignment: a key joins the cluster of its nearest member if it lies within that
+    member's core distance (floored by epsilon) times `scale`. Returns {scale: {key: cluster or -1}} and,
+    per key, the nearest member, its distance and threshold (for inspection)."""
+    mk = np.array(sorted(key_cluster), dtype=np.int64)
+    mc = np.array([key_cluster[k] for k in mk], dtype=np.int64)
+    thr = np.array([max(core[k], space.eps) for k in mk])
+    idx, d = space.nearest(keys, mk)
+    has = idx >= 0
+    t = np.where(has, thr[np.where(has, idx, 0)], np.inf)
+    c = np.where(has, mc[np.where(has, idx, 0)], -1)
+    out = {s: {int(k): int(c[i]) if has[i] and d[i] <= s * t[i] else -1 for i, k in enumerate(keys)} for s in scales}
+    detail = {int(k): (int(mk[idx[i]]) if has[i] else -1, float(d[i]), float(t[i]), int(c[i])) for i, k in enumerate(keys)}
+    return out, detail
+
+
+def name_from_counts(cnt, purity, level):
+    """Name from label counts. A label with >= purity wins. At version level, otherwise the smallest set of
+    versions (most frequent first) reaching purity, if they share a family: "linux/{ubuntu12|ubuntu16}".
+    No labels -> unnamed; otherwise mixed."""
+    tot = sum(cnt.values())
+    if not tot:
+        return UNNAMED
+    top, n = cnt.most_common(1)[0]
+    if n / tot >= purity:
+        return top
+    if level == "version":
+        chosen, acc = [], 0
+        for lab, c in cnt.most_common():
+            chosen.append(lab)
+            acc += c
+            if acc / tot >= purity:
+                break
+        fams = {level_label(l, "family") for l in chosen}
+        if len(fams) == 1:
+            return f"{fams.pop()}/{{{'|'.join(sorted(l.split('/', 1)[1] for l in chosen))}}}"
+    return MIXED
+
+
+def version_set(name):
+    """Set of full version labels named by a set-valued name, else None."""
+    if "/{" not in name:
+        return None
+    fam, rest = name.split("/{", 1)
+    return {f"{fam}/{v}" for v in rest.rstrip("}").split("|")}
+
+
+def name_clusters(key_cluster, n_clusters, labeled_rows, purity):
+    """Cluster label per level from the labeled connections assigned to it (see name_from_counts)."""
+    comp = {lv: [Counter() for _ in range(n_clusters)] for lv in LEVELS}
+    for k, label, n in labeled_rows:
+        c = key_cluster.get(k, -1)
+        if c >= 0:
+            for lv in LEVELS:
+                comp[lv][c][level_label(label, lv)] += n
+    names = {lv: [name_from_counts(cnt, purity, lv) for cnt in comp[lv]] for lv in LEVELS}
+    return names, comp
+
+
+def purity_of(clusters_rows):
+    """Connection-weighted majority share over clustered connections; noise share."""
+    out = {}
+    for lv in LEVELS:
+        comp, noise, total = defaultdict(Counter), 0, 0
+        for c, label, n in clusters_rows:
+            total += n
+            if c < 0:
+                noise += n
+            else:
+                comp[c][level_label(label, lv)] += n
+        clustered = total - noise
+        maj = sum(cnt.most_common(1)[0][1] for cnt in comp.values())
+        out[lv] = {"clusters": len(comp), "noise_share": noise / total if total else None,
+                   "purity": maj / clustered if clustered else None}
+    return out
+
+
+# ---------------------------------------------------------------- scoring
+def host_record(method, fs, level, scale, host, label, seen, n, uniq, preds):
+    """preds: list of (predicted label, NOVEL or UNNAMED, count)."""
+    rec = {"method": method, "features": fs, "level": level, "scale": scale, "host": host,
+           "label": level_label(label, level), "seen": seen, "n": n, "unique_tuples": uniq,
+           "assigned": 0, "correct": 0, "mixed": 0, "unnamed": 0, "ref_labeled": 0, "set_size": 0}
+    votes = Counter()
+    for p, c in preds:
+        votes[p] += c
+        if p == UNNAMED:
+            rec["unnamed"] += c
+        elif p != NOVEL:
+            rec["assigned"] += c
+            rec["mixed"] += c if p == MIXED else 0
+            rec["ref_labeled"] += c if level_label(p, "family") in REF_FAMILIES else 0   # always wrong for a lab host
+            vs = version_set(p)
+            rec["correct"] += c if (p == rec["label"] or (vs and rec["label"] in vs)) else 0
+            rec["set_size"] += c * (len(vs) if vs else 1)
+    # per-machine verdict: the host's most frequent outcome
+    verdict = votes.most_common(1)[0][0] if votes else NOVEL
+    vs = version_set(verdict)
+    rec["verdict"] = verdict
+    rec["verdict_ok"] = (verdict == rec["label"] or bool(vs and rec["label"] in vs)) if seen \
+        else verdict in (NOVEL, UNNAMED)
+    return rec
+
+
+def aggregate(recs):
+    seen = [r for r in recs if r["seen"]]
+    unseen = [r for r in recs if not r["seen"]]
+
+    def ratio(a, b):
+        return a / b if b else None
+
+    def mean(xs):
+        xs = [x for x in xs if x is not None]
+        return float(np.mean(xs)) if xs else None
+
+    s = lambda rs, f: sum(r[f] for r in rs)  # noqa: E731
+    novel = lambda r: r["n"] - r["assigned"] - r["unnamed"]  # noqa: E731
+    return {
+        "hosts_seen": len(seen), "hosts_unseen": len(unseen),
+        "machines_correct": sum(r["verdict_ok"] for r in recs), "machines": len(recs),
+        "conn": {
+            "coverage": ratio(s(seen, "assigned"), s(seen, "n")),
+            "accuracy": ratio(s(seen, "correct"), s(seen, "assigned")),
+            "accuracy_overall": ratio(s(seen, "correct"), s(seen, "n")),
+            "unnamed": ratio(s(seen, "unnamed"), s(seen, "n")),
+            "ref_labeled": ratio(s(seen, "ref_labeled"), s(seen, "n")),
+            "unseen_ref_labeled": ratio(s(unseen, "ref_labeled"), s(unseen, "n")),
+            "false_novel": ratio(sum(novel(r) for r in seen), s(seen, "n")),
+            "mixed_share": ratio(s(seen, "mixed"), s(seen, "assigned")),
+            "mean_set_size": ratio(s(seen, "set_size"), s(seen, "assigned")),
+            "novelty": ratio(sum(novel(r) for r in unseen), s(unseen, "n")),
+            "unseen_unnamed": ratio(s(unseen, "unnamed"), s(unseen, "n")),
+            "not_mislabeled": ratio(s(unseen, "n") - s(unseen, "assigned"), s(unseen, "n")),
+        },
+        "host": {
+            "coverage": mean([ratio(r["assigned"], r["n"]) for r in seen]),
+            "accuracy": mean([ratio(r["correct"], r["assigned"]) for r in seen]),
+            "accuracy_overall": mean([ratio(r["correct"], r["n"]) for r in seen]),
+            "unnamed": mean([r["unnamed"] / r["n"] for r in seen]),
+            "false_novel": mean([novel(r) / r["n"] for r in seen]),
+            "novelty": mean([novel(r) / r["n"] for r in unseen]),
+            "not_mislabeled": mean([1 - r["assigned"] / r["n"] for r in unseen]),
+        },
+    }
+
+
+# ---------------------------------------------------------------- reference names
+def reference_names(groups, table, purity, min_sources, min_labeled=0.5):
+    """Reference label per group of keys (a cluster, or a JA4T string), from the reference labels of its
+    unlabeled connections (SPEC 9.4.2). As for lab names, purity is measured among the LABELED reference
+    connections; at least `min_labeled` of the group's reference connections must carry a label.
+    A pure label gives e.g. "scanner/zmap"; several labels give "scanner/mixed" (family "scanner").
+    Only signature labels exist; scanning behaviour is reported as info["scan_share"], never as a name.
+    Returns {group: info}; info["name"] is None if the group gets no reference name."""
+    out = {}
+    for g, keys in groups.items():
+        cnt, srcs, sig, beh = Counter(), defaultdict(set), [0, 0], [0, 0]
+        for k in keys:
+            b0 = table.ref_beh.get(k)
+            if b0:
+                beh[0] += b0[0]
+                beh[1] += b0[1]
+            cnt.update(table.ref_lab.get(k, {}))
+            for lab, ss in table.ref_srcs.get(k, {}).items():
+                srcs[lab] |= ss
+            s0 = table.ref_sig.get(k)
+            if s0:
+                sig[0] += s0[0]
+                sig[1] += s0[1]
+        total = sum(cnt.values())
+        labeled = {l: n for l, n in cnt.items() if l}
+        info = {"name": None, "provenance": None, "share": 0.0,
+                "labeled_share": sum(labeled.values()) / total if total else 0.0,
+                "sources": 0, "behaviour_agreement": sig[1] / sig[0] if sig[0] else None,
+                "scan_share": beh[1] / beh[0] if beh[0] else None,
+                "composition": "; ".join(f"{l}:{n}" for l, n in cnt.most_common())}
+        if labeled and info["labeled_share"] >= min_labeled:
+            n_lab = sum(labeled.values())
+            top, n = max(labeled.items(), key=lambda x: x[1])
+            info["share"], info["sources"] = n / n_lab, len(srcs[top])
+            if n / n_lab >= purity and len(srcs[top]) >= min_sources:
+                info["name"] = top
+                info["provenance"] = "signature"
+            elif len(set().union(*srcs.values())) >= min_sources:
+                info["name"], info["provenance"] = "scanner/mixed", "signature"
+        out[g] = info
+    return out
+
+
+def apply_reference_names(names, ref_info):
+    """Lab names win; a cluster still unnamed takes its reference name, if any."""
+    for lv in LEVELS:
+        for c, info in ref_info.items():
+            if names[lv][c] == UNNAMED and info["name"]:
+                names[lv][c] = level_label(info["name"], lv)
+    return names
+
+
+# ---------------------------------------------------------------- evaluation
+def evaluate_featureset(table, E, host_label, methods, args, out, model, aug_p):
+    """Reference clustering once, then leave-one-host-out naming and assignment for one feature set."""
+    rng = np.random.default_rng(args.seed)
+    fs = table.fs
+    hosts = sorted(host_label)
+    labeled = np.array([h in host_label for h in table.row_host])
+    lrows = [(int(k), h, int(n)) for k, h, n in
+             zip(table.row_key[labeled], table.row_host[labeled], table.row_count[labeled])]
+    ref_kc = Counter()
+    for k, n in zip(table.row_key[~labeled], table.row_count[~labeled]):
+        ref_kc[int(k)] += int(n)
+    ref_keys = np.array(sorted(ref_kc), dtype=np.int64)
+    ref_counts = np.array([ref_kc[k] for k in ref_keys], dtype=np.int64)
+    ref_total = int(ref_counts.sum())
+    lab_keys = np.array(sorted({k for k, _, _ in lrows}), dtype=np.int64)
+    lab_pos = {int(k): i for i, k in enumerate(lab_keys)}
+    vc = defaultdict(Counter)
+    for k, h, n in lrows:
+        vc[k][host_label[h]] += n
+    tot_f, best_f = Counter(), Counter()
+    for cnt in vc.values():
+        for fam in {level_label(l, "family") for l in cnt}:
+            tot_f[fam] += sum(n for l, n in cnt.items() if level_label(l, "family") == fam)
+            best_f[fam] += max(n for l, n in cnt.items() if level_label(l, "family") == fam)
+    out["ceiling"][fs] = {"all": sum(best_f.values()) / sum(tot_f.values()),
+                          "by_family": {f: best_f[f] / tot_f[f] for f in sorted(tot_f)}}
+    print(f"[{fs}] reference: {ref_total} connections, {len(ref_keys)} unique tuples; "
+          f"labeled: {sum(n for _, _, n in lrows)} connections, {len(lab_keys)} unique tuples", flush=True)
+
+    def fold(h):
+        train = [(k, host_label[hh], n) for k, hh, n in lrows if hh != h]
+        test = [(k, n) for k, hh, n in lrows if hh == h]
+        label = host_label[h]
+        train_labels = {lv: {level_label(host_label[x], lv) for x in hosts if x != h} for lv in LEVELS}
+        seen = {lv: level_label(label, lv) in train_labels[lv] for lv in LEVELS}
+        return train, test, label, seen, sum(n for _, n in test), len(test)
+
+    folds = {h: fold(h) for h in hosts}
+    spaces = {}
+    if "encoder" in methods:
+        spaces["encoder"] = EncoderSpace(E, args)
+    if "gower" in methods:
+        spaces["gower"] = GowerSpace(table, args)
+
+    for m, space in spaces.items():
+        if m == "gower":
+            space.set_range(ref_keys)
+        if args.epsilon == "auto":
+            space.eps, _ = auto_epsilon(space, model, table, ref_keys, args, aug_p)
+        else:
+            space.eps = float(args.epsilon)
+        ref_cluster, core, n_clusters = fit_clusters(space, ref_keys, ref_counts, args, rng)
+        by_scale, _ = assign(space, lab_keys, ref_cluster, core, args.scales)
+        clustered = sum(ref_kc[k] for k in ref_cluster)
+        members = defaultdict(list)
+        for k, c in ref_cluster.items():
+            members[c].append(k)
+        ref_info = reference_names({c: members.get(c, []) for c in range(n_clusters)}, table,
+                                   args.purity, args.ref_min_sources, args.ref_min_labeled)
+        print(f"  [{fs}] {m}: epsilon {space.eps:.4f}, {n_clusters} reference clusters, "
+              f"{1 - clustered / ref_total:.1%} of reference connections are noise", flush=True)
+        novel_pool = Counter()
+        for scale in args.scales:
+            kcl = by_scale[scale]
+            for h in hosts:
+                train, test, label, seen, n_h, uniq_h = folds[h]
+                names, _ = name_clusters(kcl, n_clusters, train, args.purity)
+                names = apply_reference_names(names, ref_info)
+                for lv in LEVELS:
+                    preds = [(names[lv][kcl[k]] if kcl[k] >= 0 else NOVEL, n) for k, n in test]
+                    out["hosts"].append(host_record(m, fs, lv, scale, h, label, seen[lv], n_h, uniq_h, preds))
+                    if scale == args.main_scale:
+                        for p, n in preds:
+                            out["confusion"][(m, fs, lv, level_label(label, lv), p)] += n
+                if scale == args.main_scale:
+                    for k, n in test:
+                        if kcl[k] < 0:
+                            novel_pool[(k, label)] += n
+            if scale == args.main_scale:
+                all_rows = [(k, host_label[h], n) for k, h, n in lrows]
+                names, comp = name_clusters(kcl, n_clusters, all_rows, args.purity)
+                lab_named = {c for c in range(n_clusters) if names["family"][c] != UNNAMED}
+                names = apply_reference_names(names, ref_info)
+                write_clusters(args, m, fs, table, ref_kc, ref_cluster, comp, names, core, n_clusters, ref_info,
+                               lab_named, space.eps)
+                prov = Counter("lab" if c in lab_named else (ref_info[c]["provenance"] or UNNAMED)
+                               for c in range(n_clusters))
+                agree = [i["behaviour_agreement"] for c, i in ref_info.items()
+                         if c not in lab_named and i["provenance"] == "signature"
+                         and i["behaviour_agreement"] is not None]
+                out["reference"][(m, fs)] = {
+                    "epsilon": space.eps, "clusters": n_clusters, "reference_connections": ref_total,
+                    "reference_noise_share": 1 - clustered / ref_total if ref_total else None,
+                    "labeled_connections_in_clusters": sum(n for k, _, n in lrows if kcl[k] >= 0),
+                    "labeled_connections": sum(n for _, _, n in lrows),
+                    **{f"{lv}_{kind}": sum(1 for x in names[lv] if
+                                           (x == kind if kind in (MIXED, UNNAMED) else x not in (MIXED, UNNAMED)))
+                       for lv in LEVELS for kind in ("named", MIXED, UNNAMED)},
+                    "clusters_by_provenance": dict(prov),
+                    "conflicts": sum(1 for c in lab_named if ref_info[c]["labeled_share"] >= 0.5),
+                    "scan_like_unnamed": sum(1 for c in range(n_clusters) if c not in lab_named and not ref_info[c]["name"]
+                                             and (ref_info[c]["scan_share"] or 0) >= 0.5),
+                    "signature_behaviour_agreement": float(np.mean(agree)) if agree else None}
+        out["novel"][(m, fs)] = novel_pool_clusters(space, novel_pool, args, rng)
+
+    if "exact" in methods and fs == "A1":
+        by_string = defaultdict(list)
+        for k in ref_keys:
+            by_string[ja4t(table.reps[k])].append(int(k))
+        ref_strings = set(by_string)
+        ref_info_s = reference_names(by_string, table, args.purity, args.ref_min_sources, args.ref_min_labeled)
+        s_of = {int(k): ja4t(table.reps[k]) for k in lab_keys}
+        for h in hosts:
+            train, test, label, seen, n_h, uniq_h = folds[h]
+            comp = defaultdict(Counter)
+            for k, lab, n in train:
+                if s_of[k] in ref_strings:
+                    for lv in LEVELS:
+                        comp[(lv, s_of[k])][level_label(lab, lv)] += n
+            for lv in LEVELS:
+                preds = []
+                for k, n in test:
+                    s = s_of[k]
+                    if s not in ref_strings:
+                        preds.append((NOVEL, n))
+                        continue
+                    cnt = comp.get((lv, s))
+                    if not cnt:
+                        rn = ref_info_s[s]["name"]
+                        preds.append((level_label(rn, lv) if rn else UNNAMED, n))
+                        continue
+                    preds.append((name_from_counts(cnt, args.purity, lv), n))
+                out["hosts"].append(host_record("exact", fs, lv, None, h, label, seen[lv], n_h, uniq_h, preds))
+                for p, n in preds:
+                    out["confusion"][("exact", fs, lv, level_label(label, lv), p)] += n
+        out["reference"][("exact", fs)] = {"clusters": len(ref_strings), "reference_connections": ref_total,
+                                          "clusters_by_provenance": dict(Counter(i["provenance"] or "unnamed/lab"
+                                                                                 for i in ref_info_s.values()))}
+
+    if "rf" in methods and fs == "A1+A2+B":                    # supervised: labeled hosts only, no reference
+        X = np.array([list(f[0]) + [f[1]] + list(f[2]) + list(f[3]) for f in table.feats], dtype=np.float32)
+        for h in hosts:
+            train, test, label, seen, n_h, uniq_h = folds[h]
+            host_tot = Counter()
+            for _, hh, n in lrows:
+                if hh != h:
+                    host_tot[hh] += n
+            tr = [(k, hh, n) for k, hh, n in lrows if hh != h]
+            rk = np.array([k for k, _, _ in tr])
+            w = np.array([n / host_tot[hh] for _, hh, n in tr])
+            tk = np.array([k for k, _ in test])
+            for lv in LEVELS:
+                y = [level_label(host_label[hh], lv) for _, hh, _ in tr]
+                rf = RandomForestClassifier(n_estimators=200, random_state=args.seed, n_jobs=-1)
+                rf.fit(X[rk], y, sample_weight=w)
+                preds = list(zip(rf.predict(X[tk]), (n for _, n in test)))
+                out["hosts"].append(host_record("rf", fs, lv, None, h, label, seen[lv], n_h, uniq_h, preds))
+                for p, n in preds:
+                    out["confusion"][("rf", fs, lv, level_label(label, lv), p)] += n
+
+
+def novel_pool_clusters(space, pool, args, rng):
+    """Novel labeled connections pooled over folds and clustered again: do unseen stacks form coherent groups?"""
+    if not pool:
+        return None
+    kc = Counter()
+    for (k, _), n in pool.items():
+        kc[k] += n
+    keys = np.array(sorted(kc), dtype=np.int64)
+    points = fit_points(keys, np.array([kc[k] for k in keys]), args, rng)
+    lab = space.hdbscan(points, single=True)
+    key_c = {int(k): int(c) for k, c in zip(points, lab)}
+    res = purity_of([(key_c.get(k, -1), label, n) for (k, label), n in pool.items()])
+    res["connections"] = sum(pool.values())
+    return res
+
+
+def write_clusters(args, m, fs, table, ref_kc, ref_cluster, comp, names, core, n_clusters, ref_info, lab_named, eps):
+    os.makedirs(args.out, exist_ok=True)
+    members = defaultdict(list)
+    for k, c in ref_cluster.items():
+        members[c].append(k)
+    path = os.path.join(args.out, f"clusters_{m}_{fs.replace('+', '_')}.csv")
+    with open(path, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["cluster", "reference_connections", "reference_tuples", "labeled_connections",
+                    "family_name", "version_name", "name_provenance", "median_threshold", "composition",
+                    "reference_label_composition", "reference_label_share", "reference_label_sources",
+                    "behaviour_agreement", "scan_share", "conflict", "top_ja4t", "top_members"])
+        for c in range(n_clusters):
+            ks = members.get(c, [])
+            ja = Counter()
+            for k in ks:
+                ja[ja4t(table.reps[k])] += ref_kc[k]
+            w.writerow([c, sum(ref_kc[k] for k in ks), len(ks), sum(comp["version"][c].values()),
+                        names["family"][c], names["version"][c],
+                        "lab" if c in lab_named else (ref_info[c]["provenance"] or ""),
+                        float(np.median([max(core[k], eps) for k in ks])) if ks else None,
+                        "; ".join(f"{l}:{n}" for l, n in comp["version"][c].most_common()),
+                        ref_info[c]["composition"], round(ref_info[c]["share"], 4), ref_info[c]["sources"],
+                        ref_info[c]["behaviour_agreement"], ref_info[c]["scan_share"],
+                        c in lab_named and ref_info[c]["labeled_share"] >= 0.5,
+                        "; ".join(f"{s}:{n}" for s, n in ja.most_common(3)),
+                        " || ".join(f"{ref_kc[k]}x {describe(table.reps[k])}"
+                                    for k in sorted(ks, key=lambda k: -ref_kc[k])[:3])])
+
+
+def load_model(path, test_path):
+    with open(os.path.join(path, "meta.json")) as f:
+        meta = json.load(f)
+    if meta["feature_version"] != FEATURE_VERSION:
+        sys.exit("feature version mismatch between model and train_encoder.py")
+    train = os.path.normpath(meta["args"].get("train") or "").replace("\\", "/")
+    if any(part in train.split("/") for part in ("test", "validation")):
+        sys.exit(f"model was trained on evaluation data ({train}); refusing (SPEC 5)")
+    if os.path.exists(train) and os.path.samefile(train, test_path):
+        sys.exit("model was trained on the test file; refusing (SPEC 5)")
+    trained = meta.get("features") or meta["args"].get("features") or "masked"
+    allowed = list(MASK_CONFIGS) if trained == "masked" else [trained]
+    model = Encoder(meta["emb_dim"])
+    model.load_state_dict(torch.load(os.path.join(path, "encoder.pt")))
+    return model, meta, allowed
+
+
+def fmt(x, w=6):
+    return f"{x:{w}.3f}" if isinstance(x, float) else f"{'-':>{w}}"
+
+
+def write_outputs(out, args, meta, n_recs, host_label, fsets, ref_stats):
+    os.makedirs(args.out, exist_ok=True)
+    groups = defaultdict(list)
+    for r in out["hosts"]:
+        groups[(r["method"], r["features"], r["level"], r["scale"])].append(r)
+    agg = {k: aggregate(v) for k, v in groups.items()}
+
+    with open(os.path.join(args.out, "hosts.csv"), "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(out["hosts"][0]))
+        w.writeheader()
+        w.writerows(out["hosts"])
+    with open(os.path.join(args.out, "curves.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["method", "features", "level", "scale", "conn_coverage", "conn_accuracy", "conn_unnamed",
+                    "host_coverage", "host_accuracy", "conn_novelty", "host_novelty"])
+        for (m, fs, lv, sc), a in sorted(agg.items(), key=lambda x: (x[0][0], x[0][1], x[0][2], x[0][3] or 0)):
+            w.writerow([m, fs, lv, sc, a["conn"]["coverage"], a["conn"]["accuracy"], a["conn"]["unnamed"],
+                        a["host"]["coverage"], a["host"]["accuracy"], a["conn"]["novelty"], a["host"]["novelty"]])
+    with open(os.path.join(args.out, "confusion.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["method", "features", "level", "true", "predicted", "connections"])
+        for k, n in sorted(out["confusion"].items()):
+            w.writerow(list(k) + [n])
+    with open(os.path.join(args.out, "metrics.json"), "w") as f:
+        json.dump({"aggregate": [{"method": m, "features": fs, "level": lv, "scale": p, **a}
+                                 for (m, fs, lv, p), a in agg.items()],
+                   "reference": [{"method": m, "features": fs, **v} for (m, fs), v in out["reference"].items()],
+                   "novel_pool": [{"method": m, "features": fs, **v} for (m, fs), v in out["novel"].items() if v],
+                   "version_ceiling": out["ceiling"]},
+                  f, indent=1)
+    st = os.stat(args.test)
+    with open(os.path.join(args.out, "run.json"), "w") as f:
+        json.dump({"date": datetime.datetime.now().isoformat(timespec="seconds"), "args": vars(args),
+                   "test_file": {"path": args.test, "bytes": st.st_size,
+                                 "mtime": datetime.datetime.fromtimestamp(st.st_mtime).isoformat()},
+                   "reference_files": ref_stats,
+                   "labeled_connections": n_recs, "host_labels": host_label,
+                   "model": {"path": args.model, "feature_version": meta["feature_version"],
+                             "train_args": meta["args"], "augment": meta.get("augment")},
+                   "versions": {"python": platform.python_version(), "numpy": np.__version__,
+                                "torch": torch.__version__, "sklearn": sklearn.__version__}}, f, indent=1)
+
+    lines = [f"Leave-one-host-out on {args.test}: {n_recs} labeled connections, {len(host_label)} hosts",
+             "Reference (unlabeled, clustered first): " +
+             ", ".join(f"{os.path.basename(s['path'])} {s['sampled']}/{s['records']}" for s in ref_stats),
+             f"HDBSCAN min_cluster_size={args.min_cluster_size} min_samples={args.min_samples} "
+             f"epsilon={args.epsilon} (p{args.epsilon_pct} of augmentation distances if auto), purity {args.purity}",
+             f"assignment: nearest cluster member within max(core distance, epsilon) x {args.main_scale}", "",
+             "== reference clusters (names when all 12 hosts attach labels)",
+             f"{'method':<8} {'features':<9} {'clusters':>8} {'noise':>6} {'named':>6} {'mixed':>6} {'unnamed':>8}"
+             f"  labeled conns in clusters"]
+    for (m, fs), v in out["reference"].items():
+        if m == "exact":
+            lines.append(f"{m:<8} {fs:<9} {v['clusters']:>8}")
+            continue
+        lines.append(f"{m:<8} {fs:<9} {v['clusters']:>8} {fmt(v['reference_noise_share'])} {v['family_named']:>6} "
+                     f"{v['family_mixed']:>6} {v['family_unnamed']:>8}  "
+                     f"{v['labeled_connections_in_clusters']}/{v['labeled_connections']}")
+    lines.append("")
+    lines.append("== cluster names by provenance (all 12 hosts attach labels; reference labels fill the rest, SPEC 9.4.2)")
+    lines.append(f"{'method':<8} {'features':<9} {'lab':>5} {'signature':>9} {'unnamed':>8} {'scan-like':>9} "
+                 f"{'conflicts':>9}  signature clusters whose sources also scan (independent check)")
+    for (m, fs), v in out["reference"].items():
+        if m == "exact" or "clusters_by_provenance" not in v:
+            continue
+        p_ = v["clusters_by_provenance"]
+        lines.append(f"{m:<8} {fs:<9} {p_.get('lab', 0):>5} {p_.get('signature', 0):>9} {p_.get(UNNAMED, 0):>8} "
+                     f"{v['scan_like_unnamed']:>9} {v['conflicts']:>9}  {fmt(v['signature_behaviour_agreement'])}")
+    lines.append("scan-like = unnamed clusters whose reference connections come >= 50% from scan-like sources "
+                 "(behaviour is an attribute, never a name)")
+    dep = ", ".join(f"{lab} uses {g} features" for lab, g in FEATURE_DEPENDENT.items() if g)
+    lines.append(f"circularity: {dep} (circular for A1+A2 and A1+A2+B); masscan and behaviour use metadata only")
+    lines.append("sources: " + "; ".join(f"{k}: {v}" for k, v in CITATIONS.items()))
+    lines.append("epsilon per method/feature set: " + ", ".join(
+        f"{m} {fs}={v['epsilon']:.4f}" for (m, fs), v in out["reference"].items() if "epsilon" in v))
+    lines.append("")
+    for lv in LEVELS:
+        lines.append(f"== {lv} level   seen-OS hosts: coverage (named or mixed), accuracy on those, unnamed share, "
+                     f"scan/c = share given a scanner name (always wrong);"
+                     f" unseen-OS hosts: novelty, not mislabeled (novel + unnamed)")
+        lines.append(f"{'method':<8} {'features':<9} {'cov/c':>6} {'acc/c':>6} {'unn/c':>6} {'scan/c':>6} "
+                     f"{'cov/h':>6} {'acc/h':>6} {'nov/c':>6} {'nml/c':>6} {'mixed':>6} {'set':>5} {'machines':>8}"
+                     f"  hosts seen/unseen")
+        for m in ("exact", "gower", "encoder", "rf"):
+            for fs in fsets:
+                a = agg.get((m, fs, lv, None if m in ("exact", "rf") else args.main_scale))
+                if not a:
+                    continue
+                c, h = a["conn"], a["host"]
+                lines.append(f"{m:<8} {fs:<9} {fmt(c['coverage'])} {fmt(c['accuracy'])} {fmt(c['unnamed'])} "
+                             f"{fmt(c['ref_labeled'])} "
+                             f"{fmt(h['coverage'])} {fmt(h['accuracy'])} {fmt(c['novelty'])} "
+                             f"{fmt(c['not_mislabeled'])} {fmt(c['mixed_share'])} {fmt(c['mean_set_size'], 5)} "
+                             f"{a['machines_correct']:>4}/{a['machines']:<3}  {a['hosts_seen']}/{a['hosts_unseen']}")
+        if lv == "version":
+            lines.append("version ceiling (each tuple -> its most frequent version, all labels known; optimistic): " +
+                         ", ".join(f"{fs} {v['all']:.2f} ({', '.join(f'{f} {x:.2f}' for f, x in v['by_family'].items())})"
+                                   for fs, v in out["ceiling"].items()))
+            lines.append("set = mean number of versions in the predicted name (1 = a single version); "
+                         "machines = held-out machines whose most frequent outcome is right (unseen OS: novel or unnamed)")
+        lines.append("")
+    lines.append("== novel pool (novel labeled connections pooled over folds, clustered again)")
+    lines.append(f"{'method':<8} {'features':<9} {'conns':>8}  family: clusters noise purity   version: clusters noise purity")
+    for (m, fs), v in out["novel"].items():
+        if not v:
+            continue
+        f_, v_ = v["family"], v["version"]
+        lines.append(f"{m:<8} {fs:<9} {v['connections']:>8}  {f_['clusters']:>15} {fmt(f_['noise_share'])} "
+                     f"{fmt(f_['purity'])}   {v_['clusters']:>16} {fmt(v_['noise_share'])} {fmt(v_['purity'])}")
+    lines.append("")
+    fs_last = fsets[-1]
+    lines.append(f"== per host, encoder {fs_last}, family level, scale {args.main_scale}")
+    lines.append(f"{'host':<15} {'label':<16} {'conns':>8} {'tuples':>6} {'seen':>5} {'cov':>6} {'acc':>6} {'unnamed':>7}")
+    for r in groups.get(("encoder", fs_last, "family", args.main_scale), []):
+        lines.append(f"{r['host']:<15} {host_label[r['host']]:<16} {r['n']:>8} {r['unique_tuples']:>6} "
+                     f"{str(r['seen']):>5} {fmt(r['assigned'] / r['n'])} "
+                     f"{fmt(r['correct'] / r['assigned'] if r['assigned'] else None)} {fmt(r['unnamed'] / r['n'], 7)}")
+    text = "\n".join(lines)
+    with open(os.path.join(args.out, "summary.txt"), "w") as f:
+        f.write(text + "\n")
+    print("\n" + text)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--model", required=True, help="model directory from train_encoder.py")
+    ap.add_argument("--test", required=True, help="labeled connections JSONL (label = family/version)")
+    ap.add_argument("--reference", nargs="+", required=True,
+                    help="unlabeled connections JSONL to build the clusters from (labels are ignored)")
+    ap.add_argument("--reference-sample", type=int, default=100000, help="connections sampled per reference file")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--features", nargs="+", choices=list(MASK_CONFIGS),
+                    help="feature sets to evaluate (default: all the model supports)")
+    ap.add_argument("--methods", nargs="+", default=["exact", "gower", "encoder", "rf"],
+                    choices=["exact", "gower", "encoder", "rf"],
+                    help="exact = exact match on the A1 information (the JA4T string), named like the clusters")
+    ap.add_argument("--min-cluster-size", type=int, default=15)
+    ap.add_argument("--min-samples", type=int, default=5)
+    ap.add_argument("--epsilon", default="auto",
+                    help="merge distance and minimum assignment threshold: a number, or 'auto' (label-free, from augmentations)")
+    ap.add_argument("--epsilon-pct", type=float, default=95, help="percentile of augmentation distances for 'auto'")
+    ap.add_argument("--epsilon-sample", type=int, default=3000, help="reference tuples used for 'auto'")
+    ap.add_argument("--purity", type=float, default=0.9, help="share needed to name a cluster")
+    ap.add_argument("--ref-min-dst", type=int, default=100,
+                    help="behaviour rule: distinct addresses on one port that make a source a scanner")
+    ap.add_argument("--ref-min-sources", type=int, default=3, help="sources needed for a reference name")
+    ap.add_argument("--ref-min-labeled", type=float, default=0.5,
+                    help="share of a cluster's reference connections that must carry a reference label")
+    ap.add_argument("--scales", type=float, nargs="+", default=[0.5, 0.75, 1.0, 1.5, 2.0, 3.0],
+                    help="multipliers of the assignment threshold, for accuracy-coverage curves")
+    ap.add_argument("--main-scale", type=float, default=1.0)
+    ap.add_argument("--max-repeat", type=int, default=25, help="copies of one tuple fed to HDBSCAN")
+    ap.add_argument("--max-fit", type=int, default=60000, help="max points per HDBSCAN fit")
+    ap.add_argument("--max-block", type=int, default=4000, help="max points per Gower block (memory)")
+    ap.add_argument("--seed", type=int, default=0)
+    args = ap.parse_args()
+    if args.main_scale not in args.scales:
+        args.scales.append(args.main_scale)
+
+    model, meta, allowed = load_model(args.model, args.test)
+    fsets = args.features or allowed
+    bad = [f for f in fsets if f not in allowed]
+    if bad:
+        sys.exit(f"model was trained for {allowed}, cannot evaluate {bad} (SPEC 8.3)")
+    for p in args.reference:
+        if os.path.samefile(p, args.test):
+            sys.exit("the reference set must not be the labeled test file")
+
+    recs = [r for r in load_jsonl(args.test) if r.get("label") and r.get("host")]
+    host_label = {}
+    for r in recs:
+        if host_label.setdefault(r["host"], r["label"]) != r["label"]:
+            sys.exit(f"host {r['host']} has two labels")
+    ref, ref_stats = sample_reference(args.reference, args.reference_sample, args.seed, set(host_label),
+                                      args.ref_min_dst)
+    if not ref:
+        sys.exit(f"reference set is empty after dropping labeled hosts: {ref_stats}")
+    print(f"{len(recs)} labeled connections from {len(host_label)} hosts; {len(ref)} reference connections; "
+          f"feature sets {fsets}")
+
+    out = {"hosts": [], "confusion": Counter(), "novel": {}, "reference": {}, "ceiling": {}}
+    for fs in fsets:
+        table = Table(recs + ref, fs)
+        a2, b = MASK_CONFIGS[fs]
+        E = embed_records(model, table.reps, a2, b)
+        evaluate_featureset(table, E, host_label, args.methods, args, out, model, meta["augment"])
+    write_outputs(out, args, meta, len(recs), host_label, fsets, ref_stats)
+
+
+if __name__ == "__main__":
+    main()

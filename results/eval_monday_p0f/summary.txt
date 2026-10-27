@@ -1,0 +1,19 @@
+p0f (p0f.fp database, external, no folds) on data/test/cic-ids2017/records/cic_monday.jsonl
+subset                  cov/c  acc/c  cov/h  acc/h hosts
+family_all              1.000  1.000  1.000  1.000 12
+family_without_mac      1.000  1.000  1.000  1.000 11
+version_known_hosts     1.000  0.642  1.000  0.636 11
+
+host            label              conns  p0f labels
+192.168.10.51   linux/ubuntu12      9616  Linux 3.11 and newer:9616
+192.168.10.17   linux/ubuntu14      7807  Linux 3.11 and newer:7807
+192.168.10.19   linux/ubuntu14      5734  Linux 3.11 and newer:5734
+192.168.10.12   linux/ubuntu16     11309  Linux 3.11 and newer:11309
+192.168.10.16   linux/ubuntu16      8917  Linux 3.11 and newer:8917
+192.168.10.50   linux/ubuntu16       276  Linux 3.11 and newer:276
+192.168.10.25   macos/unknown      31822  Mac OS X 10.x:31822
+192.168.10.14   windows/10         10665  Windows 7 or 8:10649; Windows NT kernel 5.x:15; unknown:1
+192.168.10.15   windows/10          6988  Windows 7 or 8:6983; Windows NT kernel 5.x:5
+192.168.10.9    windows/7          10057  Windows 7 or 8:10057
+192.168.10.5    windows/8.1        20678  Windows 7 or 8:20620; Windows NT kernel 5.x:58
+192.168.10.8    windows/vista       8822  Windows 7 or 8:8822

@@ -1,0 +1,476 @@
+# SPEC: Clustering embedded TCP handshake features
+
+Specification of the novel fingerprinting method in the thesis *An Extensible Passive Fingerprinting Framework for Honeypots*. It serves two readers:
+
+1. **Claude Code (or any developer)** implementing or changing the method. Sections marked **[MUST]** are hard rules; **[TODO]** marks parts not yet built.
+2. **The thesis author**, as the record of implementation choices and their rationale (method chapter, evaluation chapter, threats to validity, future work).
+
+When code and this spec disagree, fix one of them in the same change. Never let them drift.
+
+---
+
+## 1. Purpose and scope
+
+**Problem.** Industry passive fingerprinting (p0f, JA4T, Satori, huginn-net) matches exact signatures. One changed field (MSS clamped by a VPN, a different hop count, a tuned window) produces a miss, and SYN-only methods cannot notice a SYN that contradicts the rest of the handshake.
+
+**Method.** Each client TCP connection is turned into a feature vector from its SYN and handshake reply. A small encoder, trained with self-supervised contrastive learning on unlabeled traffic, maps it to a 32-dimensional embedding in which connections from the same stack lie close together regardless of path effects. HDBSCAN clusters the embeddings; clusters are named by the labeled connections they contain; connections far from every cluster are reported as novel instead of being forced into a label.
+
+**Output per connection:** cluster id, cluster label (OS family, optionally version or tool), confidence, novelty flag.
+
+**Scope decisions [MUST]:**
+
+- **Purely passive.** No probes, no manipulation of the honeypot's own responses. (The SYN-drop RTO mode was considered and rejected; see section 13.)
+- **Unit = one client-initiated TCP connection**, not a packet and not a flow.
+- **Client side only.** Server SYN-ACKs are not fingerprinted by this method.
+- **Network-layer and transport-layer features only** (OSI L3 and L4). Link-layer features are unavailable because attackers are remote.
+
+---
+
+## 2. Components
+
+| Component | File | Status |
+|---|---|---|
+| Reference extractor: pcap/pcapng to connection records | `scripts/extract_connections.py` | done |
+| Coverage summary of records | `scripts/summarize_jsonl.py` | done |
+| Encoder training and embedding | `scripts/train_encoder.py` | done |
+| Synthetic data for smoke tests only | `scripts/make_synthetic.py` | done |
+| Reference labels for unnamed clusters (cited scanner signatures, behaviour) | `scripts/reference_labels.py` | done |
+| p0f baseline (scoring), pcapng to filtered pcap | `scripts/baseline_p0f.py`, `scripts/filter_pcap.py` | done |
+| Distortion and spoofing scenarios; experiment runner | `scripts/distort.py`, `scripts/distortion_eval.py` | done (simulation) |
+| Clustering, labeling, open-set evaluation, baselines | `scripts/evaluate.py` | done for 9.5 #1–2; #3–6 **[TODO]** |
+| Rust extractor and featurizer | framework | **[TODO]** |
+| Rust adapter (ONNX inference, cluster assignment) | framework | **[TODO]** |
+
+Pipeline:
+
+```
+pcaps ─> extractor ─> records.jsonl ─> train_encoder.py ─> models/<name>/ (encoder.onnx, meta.json, test_vectors.json)
+                                    └> evaluate.py: embed ─> HDBSCAN ─> label clusters ─> metrics
+```
+
+### 2.1 Project layout
+
+Scripts are run from the project root (`python scripts/<name>.py ...`). Default paths assume this.
+
+```
+SPEC.md                  this file
+requirements.txt         pinned dependencies (section 11)
+scripts/                 all code; evaluate.py imports featurize() from train_encoder.py
+notebooks/               explore_evaluation.ipynb: visual walk-through of data, embeddings, one fold and results (reuses evaluate.py)
+data/                    not versioned
+  train/<dataset>/       unlabeled training data (MAWI, honeypot captures)
+    pcap/                raw captures
+    records/             extractor output (JSONL)
+  validation/<dataset>/  tuning and stopping only (ToN_IoT or held-out CIC hosts)
+  test/<dataset>/        evaluation only (CIC-IDS2017, cross-network ToN_IoT), plus labels.csv
+  reference/<dataset>/   unlabeled traffic used only as clustering reference (e.g. MAWI 2017-07-03, same week as CIC)
+  synthetic/             make_synthetic.py output, smoke tests only
+models/<name>/           one directory per trained model (encoder.pt, encoder.onnx, meta.json, test_vectors.json)
+results/                 reported outputs: summaries/, evaluation runs
+```
+
+The split of `data/` by role (section 5) is the guard against leakage: nothing under `data/test/` or `data/validation/` is ever passed to `train_encoder.py train --train` [MUST].
+
+---
+
+## 3. Connection records
+
+### 3.1 Extraction rules [MUST]
+
+1. A TCP packet with SYN set and ACK clear starts a record, keyed by the 5-tuple (client IP, client port, server IP, server port).
+2. Retransmitted SYNs (same key, same ISN, no SYN-ACK yet) are ignored: the **first** SYN is kept.
+3. A new SYN with a different ISN on an open key closes the old record (port reuse).
+4. The server's SYN-ACK (ACK number = ISN + 1) sets `synack = true` and records whether the server offered window scaling.
+5. A server RST before any SYN-ACK (closed port) ends the record with `hs = null`.
+6. The client's first packet after the SYN-ACK: RST gives `outcome = "RST"`; ACK gives `outcome = "ACK"` with its window, TTL and IP ID.
+7. `ack_window_bytes = window << client_wscale` **only if both** the client and the server sent window scaling; otherwise the raw window.
+8. After `timeout` seconds (default 10) without a reply: `outcome = "NONE"` if a SYN-ACK was seen, else `hs = null` (server never answered, handshake unknown).
+9. `--syn-only` mode (input pre-filtered to SYN/RST packets) always emits `hs = null`, because the handshake ACK cannot be kept by a stateless filter.
+10. IP fragments are skipped. Compressed captures (gzip, bz2, xz) are read transparently.
+
+### 3.2 Schema
+
+One JSON object per line. Only `syn` is required by training.
+
+```json
+{
+  "conn_id": "client:port->server:port@ts",
+  "host": "client IP",        "label": "optional, eval data only",
+  "ts": 1789966800.25,        "dst": "server IP",  "dport": 443,  "isn": 2864551234,
+  "syn": {
+    "window": 64240, "mss": 1460, "wscale": 7,
+    "options": ["MSS","SOK","TS","NOP","WS"], "eol_pad": 0,
+    "ttl": 52, "df": true, "ipid": 1000, "ece": false, "cwr": false,
+    "ts_val": 123456, "ts_ecr": 0,
+    "urg_ptr_no_flag": false, "ack_nonzero": false, "reserved_bits": false,
+    "payload_len": 0, "isn_eq_dst": false, "sport": 40000
+  },
+  "hs": {"outcome": "ACK", "ack_window_bytes": 64256, "ack_ttl": 52, "ack_ipid": 1001}
+}
+```
+
+- Option tokens: `MSS NOP WS SOK TS SACK TFO MPTCP OTHER`, in wire order. EOL is excluded; the number of bytes after EOL goes to `eol_pad`.
+- IPv6: `df` and `ipid` are `null`; `ttl` holds the hop limit.
+- `host`, `label`, `ts`, `dst`, `dport`, `isn`, `conn_id` are **metadata, never features [MUST]**. `isn` (client initial sequence number) is kept only for scanner fingerprints that need it (Masscan, 9.4.2).
+
+---
+
+## 4. Features
+
+Three groups. All numeric transforms are **fixed formulas with no learned statistics [MUST]**, so the Rust featurizer can reproduce them bit for bit. Any change to a formula, vocabulary or group bumps `FEATURE_VERSION` in `train_encoder.py` and invalidates trained models.
+
+### 4.1 A1: core SYN features (always present)
+
+Equivalent to the information in JA4T (`window_options_mss_wscale`), so A1 results compare directly with JA4T.
+
+| Feature | Encoding |
+|---|---|
+| Option layout | token ids, max 12, padded with PAD; empty layout = single EMPTY token |
+| `win_norm` | window / 65535 |
+| `win_per_mss_log` | log2(1 + window / mss) / 7 (0 if MSS absent) |
+| `win_is_mss_mult` | 1 if window > 0 and window mod mss = 0 |
+| `mss_log` | ln(mss) / ln(65535) (0 if absent) |
+| `mss_absent` | 1 if no MSS option |
+| `shift` | categorical 0 to 14, 15 = window scale option absent |
+
+Rationale: the window is encoded both absolutely and relative to the MSS because several stacks derive the window from the MSS; the relation survives MSS clamping while the absolute value does not.
+
+### 4.2 A2: extended SYN features (optional, presence bit)
+
+| Feature | Encoding | Note |
+|---|---|---|
+| `ttl_bucket` | categorical: ≤32, ≤64, ≤128, ≤255, missing | initial TTL; hop count discarded |
+| `df` | binary | weak among modern OSes |
+| `ipid_zero` | binary | weak among modern OSes |
+| `ecn_setup` | ECE and CWR both set on SYN | mostly an Apple hint |
+| `ts_val_zero`, `ts_ecr_nonzero` | binary | anomalies, tool indicators |
+| `urg_ptr_no_flag`, `ack_nonzero`, `reserved_bits`, `payload_in_syn` | binary | p0f-style quirks |
+| `eol_pad` | min(bytes, 8) / 8 | |
+| `isn_eq_dst` | ISN equals destination IPv4 | crafted-packet tell (Mirai) |
+| `ipid_54321` | IP ID = 54321 | crafted-packet tell (ZMap) |
+| `present_a2` | 1 if A2 is used | |
+
+Expectation to state in the thesis: A2 adds little for separating modern Linux, Windows and macOS (DF and IP ID behave alike), and more for separating real stacks from tools and legacy devices. TTL is the exception and is strongly discriminative; JA4T deliberately omits it.
+
+### 4.3 B: handshake features (optional, presence bit)
+
+| Feature | Encoding |
+|---|---|
+| `hs_outcome` | categorical: ACK, RST, NONE, missing |
+| `ack_bytes_log` | log2(1 + ack_window_bytes) / 30 (outcome ACK only) |
+| `ack_ratio_log` | clamp(log2(ack_bytes / syn_window), −4, 8) / 8 |
+| `ack_win_absent` | 1 if no ACK window |
+| `ttl_change` | clamp(ack_ttl − syn_ttl, −8, 8) / 8 |
+| `ipid_change` | categorical: 0, +1, ≤1024, larger, missing |
+| `present_b` | 1 if B is used |
+
+Purpose by feature: `hs_outcome` separates real stacks from stateless scanners; the ACK window and its ratio to the SYN window identify stack behavior; `ttl_change` and the window ratio expose a forged SYN followed by a kernel-generated ACK (consistency features, see section 9.4).
+
+### 4.4 Excluded features [MUST NOT]
+
+**Source port (removed in FEATURE_VERSION 2).** The bucketed source port was in A2 until version 1. On CIC Monday it separated *hosts*, not versions: every CIC Windows version uses Windows' default dynamic range (49152 to 65535) and every Ubuntu Linux's (32768 to 60999), while one Windows 7 host was configured to 1024 to 32767 and the bucket boundary at 61000 split Windows' default range at random (Windows 8.1: 78% / 22%). Under leave-one-host-out such host-specific values create clusters only that host names, so A1+A2 lost exactly those shares of coverage (Windows 7: 0.68, Windows 8.1: 0.22). NAT also rewrites ports. Recorded as an ablation (v1 vs v2 results).
+
+
+IP addresses, raw ports, **source port ranges** (removed in `FEATURE_VERSION` 2, see below), raw sequence and ACK numbers, checksums, raw timestamp values, hop count, payload content, IP-header ECN bits (rewritten by the path), and retransmission timing (RTO; unavailable in public datasets and needs active intervention).
+
+---
+
+## 5. Data and roles [MUST]
+
+| Role | Data | Rule |
+|---|---|---|
+| Training (unlabeled) | honeypot captures (own OVH honeypot, supervisor's traffic) + MAWI backbone traces | any unlabeled data not used in evaluation |
+| Validation (tuning, stopping) | ToN_IoT or a few CIC-IDS2017 hosts set aside | never used for final numbers |
+| Test | CIC-IDS2017, leave-one-host-out | untouched until final evaluation |
+| Cross-network test | ToN_IoT (if not used for validation) | |
+| Reference (clustering, unlabeled) | MAWI sample + honeypot captures set aside for evaluation (`data/test/honeypot/`, currently `http-hp-20260928-23`) | honeypot captures used here are never used to train the encoder |
+
+- **Never train the encoder on evaluation data**, labeled or not. Leakage would make leave-one-host-out results optimistic.
+- Labels come from documented testbed IPs, never from the traffic itself (that would be circular).
+- Only client SYNs from labeled hosts are labeled. Exclude: the CIC domain controller (OS undocumented), the ToN_IoT web targets (DVWA, OWASP Shepherd, Metasploitable 3), and the compromised CIC Vista host during its Thursday afternoon scan (nmap packets, not Vista's stack). Attacker traffic inside attack windows is labeled as tool traffic or excluded.
+- Check every dataset for configuration shortcuts that leak labels (example from the literature: Kali identifiable in nPrint data only because of a TTL of 126). Sanity check per labeled host: TTL bucket and option layout distribution must match its documented OS.
+
+### 5.1 CIC-IDS2017 label table (victim network, from the dataset page)
+
+| IP | OS | | IP | OS |
+|---|---|---|---|---|
+| 192.168.10.50 | Ubuntu 16 (web server) | | 192.168.10.9 | Windows 7 Pro 64-bit |
+| 192.168.10.51 | Ubuntu 12 (server) | | 192.168.10.5 | Windows 8.1 64-bit |
+| 192.168.10.19 | Ubuntu 14.4 32-bit | | 192.168.10.8 | Windows Vista 64-bit |
+| 192.168.10.17 | Ubuntu 14.4 64-bit | | 192.168.10.14 | Windows 10 Pro 32-bit |
+| 192.168.10.16 | Ubuntu 16.4 32-bit | | 192.168.10.15 | Windows 10 64-bit |
+| 192.168.10.12 | Ubuntu 16.4 64-bit | | 192.168.10.25 | macOS (version unknown) |
+
+Attackers: Kali 205.174.165.73; Windows 8.1 at 205.174.165.69 to 71. External attacks are NATed through the firewall (205.174.165.80 / 172.16.0.1); label those only inside documented attack windows.
+
+### 5.2 Observed data properties (MAWI, one day, 3.15 M records)
+
+Recorded because they drive implementation choices and belong in the thesis (source: `results/summaries/mawi_day1_summary.txt`):
+
+- 71,563 unique feature tuples; 48,100 hosts; handshake known for only 2.2% (backbone asymmetry and scans to silent addresses), so group B comes mainly from honeypot data.
+- The MSS-only layout alone produced 58,662 unique tuples: scanners randomizing header fields defeat deduplication. Motivates the family cap (6.2).
+- The Windows option layout appeared in 1.26 M records, 95.6% with initial TTL 64, i.e. mostly not Windows. A layout-only method (JA4T) cannot distinguish this traffic from real Windows; TTL (A2) can.
+
+---
+
+## 6. Preprocessing [MUST]
+
+### 6.1 Deduplication
+
+Training records are deduplicated on the exact featurized tuple **of the active feature set**. Under A1 only, records differing only in A2 or B features are merged. Rationale: identical inputs in one batch would act as false negatives in the contrastive loss.
+
+### 6.2 Family cap (implementation choice, not evaluated)
+
+After deduplication, unique tuples are grouped by family = (option layout, TTL bucket). Families larger than `--cap-per-family` (default 3200) are randomly subsampled to the cap. Rationale: tools that randomize header fields create thousands of unique tuples from one source, which would dominate batches, fragment the tool's own cluster (each variant pushed away from the others) and starve real stacks of training signal. The cap is reported as an implementation choice; the effective training set size is the post-cap count printed by the trainer.
+
+---
+
+## 7. Encoder
+
+### 7.1 Architecture
+
+```
+option tokens [12] ─ Embedding(12×16) ─ GRU(16→32), state after last real token ─┐
+categoricals [4]   ─ lookups: shift 16×4, ttl 5×4, hs 4×3, ipid 5×3 ─────────────┼─ concat (69)
+numerics [23]      ───────────────────────────────────────────────────────────────┘
+concat ─ Linear 69→128 ─ ReLU ─ Linear 128→128 ─ ReLU ─ Linear 128→32 ─ L2 normalize = embedding
+training only: embedding ─ Linear 32→64 ─ ReLU ─ Linear 64→32 ─ L2 normalize ─ NT-Xent
+```
+
+34,703 encoder parameters (FEATURE_VERSION 2).
+
+Choices and rationale:
+
+- **GRU over the option layout:** keeps order (highly discriminative), handles variable length, layouts differing by one inserted token get similar representations, and unseen layouts get a sensible representation. A whole-layout category loses all of this; a bag of options loses order; one-hot per position breaks on one inserted NOP. A tiny transformer would also work.
+- **Lookup tables for categoricals:** rows = possible values including a "missing" row; small widths (3 or 4) because cardinalities are small. One-hot would work equally well.
+- **L2 normalization:** embeddings on the unit sphere, so dot product = cosine similarity, used by the loss, kNN and clustering.
+- **Projection head discarded after training** (SimCLR practice: the layer below the head keeps more general information).
+
+### 7.2 Why an encoder (thesis argument)
+
+A hand-designed distance (Gower, the baseline) needs manual weights and tolerances per feature and compares features independently. The encoder learns them: augmentations state which variations to tolerate, the trunk learns feature interactions (window relative to MSS, ACK window relative to SYN window), and missing groups are handled in one space. Whether this beats the hand-designed distance is the hypothesis tested in section 9.
+
+### 7.3 Why contrastive and not an autoencoder (thesis argument)
+
+A reconstruction objective keeps whatever helps rebuild the input: it invests capacity in high-variance nuisance fields (MSS behind VPNs, ports behind NAT) and may drop rare but decisive tells (IP ID 54321) because predicting 0 costs little. Contrastive training keeps only what distinguishes connections after the augmentations removed path effects. A denoising autoencoder fixes the first problem but not the second.
+
+---
+
+## 8. Training
+
+### 8.1 Objective and optimizer
+
+| Setting | Value |
+|---|---|
+| Loss | NT-Xent (SimCLR), temperature 0.1 |
+| Batch | 512 unique tuples, two augmented views each |
+| Optimizer | AdamW, lr 1e-3, weight decay 1e-4, cosine schedule |
+| Steps | 3000 (raise if the loss is still clearly falling) |
+| Seed | 0 (recorded in `meta.json`) |
+
+Labels are never used in training [MUST]. Training cost measured: about 2.5 minutes per model on a 2-core cloud VM.
+
+### 8.2 Augmentations (domain knowledge enters here)
+
+Applied independently to each view. Only properties set by the path, NAT or tuning change.
+
+| # | Augmentation | Prob. | What and why |
+|---|---|---|---|
+| 1 | TTL | 0.8 | new TTL 0 to 30 hops below the bucket top, staying in the same bucket; ACK TTL shifted by the same amount. Hop count is path, initial TTL is stack; equal shift keeps `ttl_change` = 0 for honest stacks |
+| 2a | MSS clamp, host tunnel | 0.2 | smaller MSS from common tunnel values; window recomputed if it follows "largest MSS multiple ≤ 65535" or "N × MSS"; ACK window scaled by the same factor (the host itself has a smaller MTU) |
+| 2b | MSS clamp, middlebox | 0.2 | smaller MSS only; window and ACK window unchanged (a router rewrites the MSS option of passing SYNs, e.g. iptables TCPMSS). Added in model v3: without it the encoder flagged every clamped Linux connection (window 20 × MSS no longer matching), see 9.4.3 |
+| 3 | IP ID rewrite | 0.1 | some NATs and scrubbers rewrite IP IDs |
+| 5 | Strip unusual option | 0.02 | some middleboxes strip TFO, MPTCP or unknown options |
+| 6 | ECN bleach | 0.02 | some middleboxes clear ECE/CWR |
+
+**Never augmented [MUST]:** option layout (except #5), shift count, TTL bucket, DF, timestamp quirks, crafted-packet tells, handshake outcome. Augmenting these would teach the model to ignore them.
+
+### 8.3 Feature-set models
+
+One dedicated model per feature set: `--features A1`, `A1+A2`, `A1+B`, `A1+A2+B`. Unused groups are always hidden, deduplication follows the active set, `meta.json` records the set, and `embed` refuses a mismatched set. (`--features masked` trains one model with random group hiding; not used in the main experiments.)
+
+### 8.4 Monitors
+
+- **Loss vs log(2N − 1):** a collapsed model scores exactly log(2N − 1) (6.93 for N = 512). Loss well below it proves the model distinguishes items.
+- **`emb-std`:** mean per-dimension spread of embeddings; near 0 means collapse.
+- **Host-split kNN** (only with `--eval`): each labeled connection classified by its 5 nearest neighbours from other hosts. Necessary condition for good HDBSCAN clusters (HDBSCAN density is built on nearest-neighbour distances) and free of clustering hyperparameters. Training monitor only, never a reported result. Use validation data, not the test set.
+- **[TODO]** effective rank of the embedding matrix (dimensional collapse check).
+
+### 8.5 Outputs
+
+Written to `--out` (default `models/encoder`; use one directory per feature set, e.g. `models/A1+A2+B`): `encoder.pt`, `encoder.onnx` (encoder only), `meta.json` (feature version and set, vocabularies, augmentation settings, all arguments), `test_vectors.json` (featurized inputs and expected embeddings for the Rust port). ONNX and PyTorch agree within 1.5e-7.
+
+---
+
+## 9. Clustering and evaluation (`scripts/evaluate.py`)
+
+### 9.1 Clustering and labeling
+
+**Clusters are built from unlabeled traffic only; labels are attached afterwards [MUST].** This is the deployment design (section 10): the honeypot clusters what it sees, and labeled connections only name the clusters.
+
+1. Embed an **unlabeled reference set** with the model under test (`--reference`: a random sample of MAWI, honeypot captures). It never contains the labeled evaluation hosts, and its labels, if any, are ignored.
+2. HDBSCAN on the reference embeddings (Euclidean on L2-normalized vectors, equivalent to cosine). Start with `min_cluster_size = 15`, `min_samples = 5`; fix on validation data, then freeze.
+3. **Merge close clusters:** clusters whose closest members are within **ε** are merged (single linkage over clusters). ε is derived **without labels or test data**: apply each training augmentation (8.2) on its own to reference tuples, keep the applications that change the featurized tuple, and take the 95th percentile of the embedding distance between tuple and augmented copy. ε therefore means "the variation the model was told to tolerate". Gower gets its own ε, computed the same way in Gower distance.
+4. **No centroid and no radius.** Assignment (9.2) uses HDBSCAN's own density scale: the **core distance** of each cluster member (distance to its `min_samples`-th nearest fitted point, duplicates counted), floored by ε.
+5. **Attach labels:** assign the labeled connections of the training hosts to the clusters (rule 9.2). A cluster is named L if ≥ 90% of the labeled connections it received carry L, `mixed` if no label reaches 90%, and **unnamed** if it received none. Done at family level (Windows, Linux, macOS, tool) and version level.
+
+Why HDBSCAN: no fixed number of clusters, low-density points become noise (novelty) instead of being forced into a cluster, clusters of very different density are handled (a botnet flood next to a rare stack), and each point gets a membership probability. Cluster label confidence comes from composition (purity), a separate notion.
+
+### 9.2 Assignment
+
+A connection joins the cluster of its **nearest cluster member** m if its distance to m is at most `scale` × max(core distance of m, ε) (`--main-scale` = 1); otherwise it is **novel**. This keeps the graph view of HDBSCAN (a point belongs where it is inside the dense neighbourhood of a member) and handles elongated clusters, e.g. scanners sweeping the window field, whose centroid lies in empty space. (Until this change: nearest centroid within the 95th percentile of member distances.) The cluster's name gives the prediction: a label, `mixed`, or `unnamed` (grouped with known but unlabeled traffic). The novel pool is clustered again with HDBSCAN to check whether unseen stacks form coherent new groups.
+
+### 9.3 Protocol
+
+- **Leave-one-host-out on CIC-IDS2017:** the reference clusters are fixed; the 11 training hosts name them, the held-out host is tested, repeat for all 12, average.
+- Hosts whose OS is absent from the remaining 11 (the Mac; Vista, 7, 8.1 at version level) must come out as **novel**: this is the novelty test.
+- **Metrics:** for seen-OS hosts, coverage (share assigned to a named or mixed cluster), accuracy on those (family and version), unnamed share, false-novel rate; for unseen-OS hosts, novelty (share novel) and not-mislabeled (novel + unnamed); purity of clusters formed from the novel pool; reference statistics (clusters, noise share, named / mixed / unnamed clusters).
+- Report **per connection and per host** (chatty hosts otherwise dominate), plus unique-fingerprint counts.
+- **Accuracy vs coverage curves:** sweep the assignment threshold multiplier (`--scales` 0.5 to 3) instead of comparing at one threshold.
+- **Per-machine verdict:** each held-out machine's most frequent outcome; a machine counts as identified if that outcome is its label (seen OS) or novel / unnamed (unseen OS). Reported as identified / total.
+- **Version level:** a cluster whose labeled connections reach no single version with 90% is named by the smallest set of versions (most frequent first) that does, if they share a family, e.g. `linux/{ubuntu12|ubuntu14|ubuntu16}`; a prediction is correct if the true version is in the set, and the mean set size is reported. The **version ceiling** (each tuple predicted as its most frequent version, all labels known) bounds what any method can reach on these features.
+- Version level is a secondary result with a confusion matrix (Windows 8.1 and 10 are expected to be hard to separate).
+
+### 9.4 Comparisons
+
+| Method | Input | Note |
+|---|---|---|
+| Exact match (A1) | A1 (the JA4T string) | each JA4T string present in the reference is a zero-tolerance cluster, named by the training hosts' connections with that string; string absent from the reference = novel; one point on the curve |
+| Gower + HDBSCAN | same groups as compared model | hand-designed distance baseline (blocking on hard features, Gower within blocks) |
+| Encoder + HDBSCAN | A1, A1+A2, A1+B, A1+A2+B | the method, one model per set |
+| Supervised random forest | A1+A2+B | upper bound with labels normally unavailable; trained on the 11 labeled hosts, ignores the reference |
+| p0f v3 | its own database (`p0f.fp`, Zalewski) | external expert database, not built from the evaluation hosts: no folds, every host scored once; run through Telltale's `f0p` (which matches against `p0f.fp`) on a classic-pcap copy of the labeled hosts' TCP packets (`filter_pcap.py`), scored by `baseline_p0f.py`; versions via an explicit consistency table |
+
+In every fold, exact match, Gower, the encoder and the random forest learn from the same 11 hosts and are scored on the same held-out host. **Exact match** is an ablation, not the JA4T product: its "database" is the set of JA4T strings those hosts sent (and that occur in the reference), named by the same rule as the clusters; it isolates the value of learned tolerance over exact matching on identical information and identical naming data. p0f is the one external-database baseline.
+
+### 9.4.1 Implementation choices in `evaluate.py`
+
+- **Labels** are `family/version` strings written to `data/test/<dataset>/labels.csv` from the documented IP table (5.1) and attached by the extractor (`--labels --only-labeled`). CIC version labels: `ubuntu12`, `ubuntu14`, `ubuntu16`, `vista`, `7`, `8.1`, `10`, `unknown` (Mac); 32 and 64-bit builds share a version.
+- **Reference sample:** each `--reference` file contributes a uniform random sample (reservoir, seeded) of `--reference-sample` = 100,000 connections; records whose host is a labeled evaluation host are dropped.
+- **HDBSCAN input:** unique tuples of the active feature set, each repeated min(count, `--max-repeat` = 25) times, at most `--max-fit` = 60000 points (Gower: at most `--max-block` = 4000 points per block). Bounds cost and keeps a chatty tuple from dominating density while a single-tuple stack can still form a cluster.
+- **Reference clusters do not depend on the held-out host**, so they are computed once per feature set and method; only naming changes per fold. `clusters_<method>_<features>.csv` lists them with the names they get when all 12 hosts attach labels.
+- **Why the merge (3) is needed:** without it, every tuple with enough connections becomes its own perfectly dense HDBSCAN cluster (its copies are at distance 0), so the radius is 0 and assignment degenerates into exact matching. Example in MAWI: two clusters with the same JA4T, TTL range, DF and handshake status, differing only in source port range, sat 0.1 apart.
+- **Merge implementation:** HDBSCAN's own `cluster_selection_epsilon` plays this role, but scikit-learn's implementation crashes on data with many duplicate points, so `merge_close` applies the merge after HDBSCAN. `--epsilon` accepts a fixed value instead of `auto`.
+- **Distances** are computed in float64 so that identical tuples are at distance exactly 0 (float32 left ~3e-4 of rounding noise, enough to make every exact match novel against a radius-0 cluster).
+- **Mixed clusters:** a connection assigned to a `mixed` cluster counts as assigned but not correct; its share is reported as `mixed`.
+- **Seen / unseen** is decided per fold and level: a held-out host is unseen if no remaining host carries its label at that level.
+- **Gower baseline:** blocks = exact match on option layout, shift, TTL bucket, handshake outcome and the binary A2 tells; inside a block Gower distance over window/MSS numerics, `ipid_zero`, `eol_pad`, the B numerics, `sport_bucket` and `ipid_change` (equal weights, ranges from the fitting data). HDBSCAN runs per block on the precomputed matrix; centroids are per-feature mean (numerics) and mode (categoricals).
+- **JA4T** string `window_options_mss_wscale` with option kind numbers, `00` for an absent MSS or WS.
+- **Random forest:** 200 trees, closed set, sample weights so every training host contributes equally.
+- **Novel pool:** novel connections at the main percentile are pooled over all folds before re-clustering (one fold's pool is a single host and trivially pure).
+- **Leakage guard:** `evaluate.py` refuses a model whose training file lies under `data/test/` or `data/validation/` or is the test file, and a reference file that is the test file. Using the encoder's own training data (MAWI) as reference is allowed: it is unlabeled and not evaluation data. Honeypot captures used as reference or evaluation must then be excluded from encoder training.
+- HDBSCAN parameters are the section 9.1 starting values; not yet tuned on validation data **[TODO]**.
+
+### 9.4.2 Reference labels for unnamed clusters (`reference_labels.py`)
+
+Clusters that no labeled host names may get a **reference label** from their unlabeled members. Labels are given **per source**, computed over the whole reference file, and every name records its provenance (`lab`, `signature`, `behaviour`):
+
+| Label | Rule | Source |
+|---|---|---|
+| `scanner/zmap` | IP ID statically 54321 | Durumeric, Bailey, Halderman, *An Internet-Wide View of Internet-Wide Scanning*, USENIX Security 2014, sec. 3 |
+| `scanner/masscan` | IP ID = (dst addr XOR dst port XOR TCP seq) mod 2^16 | same, sec. 3 |
+| `scanner/mirai` | TCP sequence number = destination IPv4 address | Antonakakis et al., *Understanding the Mirai Botnet*, USENIX Security 2017, sec. 3 |
+| *scan behaviour* (attribute, not a label) | source contacted >= 100 distinct addresses on one destination port | Durumeric et al. 2014 scan definition (>= 100 unique addresses on the same port and protocol) |
+
+- **Only signature labels name clusters.** Scanning behaviour describes what a source *does*, not how its stack builds a SYN: a scan through an ordinary OS socket carries that OS's stack. When behaviour was allowed to name clusters it named real stacks "scanner" (a 2017 macOS cluster, and 5.7% of the CIC Mac's connections). Behaviour is therefore reported per cluster as **scan share** (share of its reference connections from scan-like sources) and used for the independent check below, never as a name. Signature tools craft their own packets, so for them the stack is the tool.
+- As in Durumeric et al., a source gets a tool label only if **all** its packets match. The 16-bit rules (ZMap, Masscan) also require >= 2 connections from the source (one connection matches by chance with probability 1/65536: ~48 false sources in 3 M connections).
+- **Anonymized traces:** Masscan and Mirai compare against the real destination address, so they cannot fire on address-anonymized traces such as MAWI; there only ZMap and the behaviour rule apply. They do apply to the honeypot captures (not anonymized). Nmap has no rule: the same paper found no easily identifiable characteristics for Nmap probes.
+- All reference labels share the family `scanner`; the part after the slash names the tool. As for lab names, purity is measured among the **labeled** reference connections: a cluster gets a reference label if >= 50% of its reference connections carry one (`--ref-min-labeled`), >= 90% of those carry the same one, and they come from >= 3 sources (`--ref-min-sources`); otherwise `scanner/mixed` (family `scanner`). Lab names always win. A lab-named cluster whose reference connections are >= 50% signature-labeled is reported as a **conflict**.
+- A labeled host assigned to a scanner cluster counts as **assigned and wrong** (`scan/c`).
+- **Circularity [MUST be stated with results]:** `scanner/zmap` and `scanner/mirai` use fields that are encoder features (`ipid_54321`, `isn_eq_dst`, group A2), so they are circular for A1+A2 and A1+A2+B; `scanner/masscan` and `scanner/unknown` use only metadata (ISN, raw addresses and ports), never features. Reference labels are reported as naming and agreement, never as accuracy. **Independent check:** the share of signature-named clusters whose sources also behave like scanners.
+- Threats: the 100-address threshold was designed for a /8 darknet; a backbone link sees part of each scan, and a honeypot (one address) never reaches it, so honeypot sources get signature labels only.
+
+### 9.4.3 Distortion and spoofing experiment (`distortion_eval.py`, simulation only)
+
+Same protocol as 9.3: reference clusters fixed, named per fold by the 11 training hosts with their **original** traffic; only the held-out host's connections are modified (up to 2000 sampled per host and scenario). Three groups with different expected behaviour:
+
+| Group | Scenarios | Desired outcome |
+|---|---|---|
+| path (network) | TTL 0 to 30 hops fewer; MSS clamp to 1440 ... 1200 by a middlebox (MSS option only) or a host tunnel (MSS and MSS-derived window); IP ID rewrite | correct label |
+| tuning (user) | Linux: default TTL 128, timestamps off, SACK off, window scaling off, ECN on; Windows: default TTL 64, timestamps on, window scaling off, ECN on; macOS: default TTL 128 | correct or flagged, never a wrong label |
+| spoof | each host imitates the most frequent SYN of another family; **SYN-only** (kernel ACK unchanged: real ACK TTL, ACK window read with the spoofed scale) and **full** (SYN and ACK) | never the imitated label (attack success = labeled as the target) |
+
+- **Grounding [MUST]:** Linux option orders from the kernel's `tcp_options_write()` (net/ipv4/tcp_output.c); Windows layouts from p0f.fp ("Windows 7 or 8": `8192,2:mss,nop,ws,sok,ts`, `8192,0:mss,nop,nop,sok`); ECN-setup SYN from RFC 3168 6.1.1; default TTL from the OS settings. Settings without a documented effect are left out (Linux receive buffer, macOS RFC 1323 off).
+- **p0f** receives the distorted records as rebuilt SYN packets (`distort.syn_packet`); validated: on undistorted connections the rebuilt SYNs give p0f's verdict on the real packets in 1799 of 1800 cases.
+- **Outcomes** (family level): correct, fooled (target for spoof), flagged (novel / unnamed), mixed. For the unseen Mac, novel or unnamed counts as correct.
+- **Assumptions to state:** SYN-only spoofing assumes the server offered window scaling (it then reads the kernel's ACK window with the spoofed scale); the spoof template is the most frequent SYN of the target family in the CIC data. No real captures validate the simulation (threat to validity).
+
+### 9.5 Experiments
+
+1. **Main:** methods above under leave-one-host-out.
+2. **Feature sets:** effect of A2 and B on coverage, accuracy, novelty.
+3. **Distortion robustness:** apply TTL decrements, MSS clamping with adjusted windows and IP ID rewriting to held-out connections; plot accuracy and coverage against distortion strength. JA4T coverage is expected to collapse.
+4. **Cross-network:** clusters from all of CIC-IDS2017, test on ToN_IoT (Windows 7 and 10, Ubuntu 14 and 18).
+5. **Adversarial:** rewrite SYN fields to imitate another OS while keeping the handshake ACK (mimics SYN-rewriting tools); test whether A1+A2+B flags what A1 misses (inconsistent embedding, novel, or wrong-cluster detection via `ttl_change` and window ratio).
+6. **Real honeypot traffic:** share of connections identified by the method vs single methods (no labels; coverage and agreement only).
+
+---
+
+## 10. Framework integration [TODO]
+
+- **Adapter:** loads `encoder.onnx` with the `ort` crate and the exported cluster centroids, radii and labels.
+- **Featurizer:** Rust port of `featurize()`; must reproduce `opt_ids`, `cats` and `nums` of `test_vectors.json` exactly before use [MUST]. The Python extractor is the reference: both extractors must emit identical records for the same pcap.
+- **Triggers (YAML):** SYN (provisional result, A1/A2), handshake ACK or session timeout (refined result with B). Each update is appended as a new result record.
+- **Output fields:** `cluster_id`, `label`, `confidence`, `is_novel`, `model_version`.
+- **Performance:** tuple cache from feature tuple to embedding and cluster, keyed by model version; nearest-centroid assignment online, HDBSCAN offline and periodic. Measured inference on a 2-core VM, one thread: 91 µs per connection at batch 1, about 9 µs per connection batched (over 100,000 connections/s). Re-measure on target hardware for the thesis.
+- **Model updates** move the embedding space: recompute clusters, map old cluster ids to new ones by member overlap, version everything.
+
+---
+
+## 11. Reproducibility [MUST]
+
+- Fixed seeds; `meta.json` stores every argument and the augmentation settings.
+- Bump `FEATURE_VERSION` on any change to features, vocabularies or encodings.
+- Record dataset files, dates, capture filters, label tables and exclusion lists with every result.
+- Pin library versions (PyTorch, ONNX, onnxruntime, dpkt, hdbscan or scikit-learn) in `requirements.txt`; regenerate it with `pip freeze` whenever a dependency is added.
+
+---
+
+## 12. Threats to validity (thesis)
+
+- **CIC-IDS2017 is small and easy:** 12 hosts, one LAN, one path, dated OS versions. Robustness and cross-network experiments compensate.
+- **Few hosts per OS:** results per host are noisy; report per-host spread.
+- **Label artifacts:** testbed configuration can leak labels; sanity checks in section 5.
+- **Contrastive false negatives:** different connections from the same OS in one batch are pushed apart; mild with many distinct stacks.
+- **Augmentation assumptions:** the encoder tolerates exactly what the augmentations encode; the distortion experiment showed this both ways (tunnel clamping tolerated, middlebox clamping not, until augmentation 2b was added).
+- **Training distribution:** honeypot data is skewed toward scanners and servers; MAWI adds ordinary clients but group B stays scarce there.
+- **Middleboxes:** "hard" features are rarely, not never, changed by the path.
+- **Per-OS values quoted in explanations** (typical windows, ACK windows) are indicative; the method does not depend on them, but any number written in the thesis must come from measured data.
+
+---
+
+## 13. Decision log
+
+| Considered | Decision | Reason |
+|---|---|---|
+| RTO via dropping the first SYN | rejected, future work | needs active intervention (breaks "passive"), unavailable in public datasets, costs stateless-scanner sessions; precedent RING, Snacktime, Hershel shows RTOs carry OS information |
+| SYN RTO on closed ports | rejected | attackers mostly target open ports |
+| TCP congestion variant (Hagos) | rejected | nearly all modern OSes default to CUBIC; needs bulk transfers honeypots do not see; supervised |
+| Hand-written stack models / probabilistic matching | not pursued, possible future work | explainable and label-free but only covers modeled stacks, no novelty grouping |
+| Weak supervision | rejected | a labeling strategy, not a fingerprinting method |
+| Autoencoder | rejected | reconstruction keeps nuisance variance, drops rare tells (7.3) |
+| Pretrained traffic encoders (ET-BERT etc.) | rejected as method, possible baseline | wrong invariances, far larger, removes the contribution |
+| Training on CIC | rejected | leakage into the test set, too little variety |
+| ToN_IoT for training | not used | too few hosts; kept for validation or cross-network test |
+| LLM for fusion | out of scope here | non-deterministic, hard to evaluate; fusion is a separate later step |
+| Group C (RTO) | removed | see first row |
+| A1 / A2 split | adopted | A1 = JA4T information, isolates method value from feature value |
+| Family cap | adopted as implementation choice, not evaluated | section 6.2 |
+| Middlebox MSS clamping augmentation (8.2 #2b) | adopted (model v3) | distortion experiment: middlebox clamping flagged all Linux connections under tunnel-only augmentation |
+| Scan behaviour naming clusters | demoted to an attribute (scan share) | named real OS stacks "scanner" (9.4.2) |
+| Source port bucket (A2) | removed (FEATURE_VERSION 2) | separated hosts, not versions; host configuration and NAT (4.4) |
+| Centroid + radius assignment | replaced by nearest member within core distance | radius ignores HDBSCAN's density graph and fails on elongated clusters (9.2) |
+| "JA4T" baseline name | renamed exact match (A1) | no JA4T database is used; it is an ablation (9.4); p0f is the external-database baseline |
+| `data/` split by role (train / validation / test) | adopted | makes the leakage rule (section 5) visible in every command line (2.1) |
+
+---
+
+## 14. Instructions for Claude Code
+
+1. Read this spec before changing `scripts/extract_connections.py`, `scripts/train_encoder.py` or anything under evaluation. Update the spec in the same change when behavior changes.
+2. Keep `featurize()` the single source of truth for features; the Rust port and any evaluation code must call or mirror it, never re-derive features independently.
+3. Never let evaluation data (CIC-IDS2017, and ToN_IoT when used for testing) reach training, deduplication statistics or augmentation tuning. Nothing under `data/test/` or `data/validation/` is a training input.
+4. New features go into the right group with a documented rationale and a `FEATURE_VERSION` bump.
+5. Every script must run on synthetic data from `make_synthetic.py` as a smoke test; synthetic results are never reported.
+6. Prefer the standard library plus the pinned dependencies; the summary tool must stay dependency-free.
+7. Next task: implement `scripts/evaluate.py` per section 9 (leave-one-host-out, HDBSCAN, cluster labeling and radii, novelty, accuracy-coverage curves, JA4T and Gower baselines on the same protocol, per-connection and per-host metrics).

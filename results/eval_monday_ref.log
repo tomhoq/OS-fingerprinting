@@ -1,0 +1,81 @@
+132691 labeled connections from 12 hosts; 100692 reference connections; feature sets ['A1', 'A1+A2', 'A1+B', 'A1+A2+B']
+[A1] reference: 100692 connections, 5485 unique tuples; labeled: 132691 connections, 8 unique tuples
+  [A1] encoder: 296 reference clusters, 0.8% of reference connections are noise
+  [A1] gower: 271 reference clusters, 1.7% of reference connections are noise
+[A1+A2] reference: 100692 connections, 6025 unique tuples; labeled: 132691 connections, 19 unique tuples
+  [A1+A2] encoder: 375 reference clusters, 1.3% of reference connections are noise
+  [A1+A2] gower: 351 reference clusters, 1.7% of reference connections are noise
+[A1+B] reference: 100692 connections, 5743 unique tuples; labeled: 132691 connections, 121 unique tuples
+  [A1+B] encoder: 315 reference clusters, 1.0% of reference connections are noise
+  [A1+B] gower: 298 reference clusters, 2.0% of reference connections are noise
+[A1+A2+B] reference: 100692 connections, 6358 unique tuples; labeled: 132691 connections, 203 unique tuples
+  [A1+A2+B] encoder: 386 reference clusters, 1.5% of reference connections are noise
+  [A1+A2+B] gower: 374 reference clusters, 2.2% of reference connections are noise
+
+Leave-one-host-out on data/test/cic-ids2017/records/cic_monday.jsonl: 132691 labeled connections, 12 hosts
+Reference (unlabeled, clustered first): mawi_day1.jsonl 100000/3150689, hp-20260928-23.jsonl 692/692
+HDBSCAN min_cluster_size=15 min_samples=5 epsilon=0.0, purity 0.9, radius percentile 95
+
+== reference clusters (names when all 12 hosts attach labels)
+method   features  clusters  noise  named  mixed  unnamed  labeled conns in clusters
+encoder  A1             296  0.008      5      0      291  100869/132691
+gower    A1             271  0.017      5      0      266  100869/132691
+ja4t     A1            5485
+encoder  A1+A2          375  0.013      7      0      368  93176/132691
+gower    A1+A2          351  0.017      6      0      345  52752/132691
+encoder  A1+B           315  0.010      7      0      308  95630/132691
+gower    A1+B           298  0.020      9      0      289  41068/132691
+encoder  A1+A2+B        386  0.015      8      0      378  89686/132691
+gower    A1+A2+B        374  0.022      8      0      366  41711/132691
+
+== family level   seen-OS hosts: coverage (named or mixed), accuracy on those, unnamed share; unseen-OS hosts: novelty, not mislabeled (novel + unnamed)
+method   features   cov/c  acc/c  unn/c  cov/h  acc/h  nov/c  nml/c  mixed  hosts seen/unseen
+ja4t     A1         0.914  1.000  0.086  0.910  1.000  0.001  1.000  0.000  11/1
+gower    A1         0.914  1.000  0.086  0.910  1.000  1.000  1.000  0.000  11/1
+gower    A1+A2      0.436  1.000  0.087  0.548  1.000  1.000  1.000  0.000  11/1
+gower    A1+B       0.405  1.000  0.002  0.508  1.000  1.000  1.000  0.000  11/1
+gower    A1+A2+B    0.411  1.000  0.002  0.521  1.000  1.000  1.000  0.000  11/1
+encoder  A1         0.914  1.000  0.086  0.910  1.000  1.000  1.000  0.000  11/1
+encoder  A1+A2      0.837  1.000  0.087  0.861  1.000  1.000  1.000  0.000  11/1
+encoder  A1+B       0.882  1.000  0.066  0.877  1.000  1.000  1.000  0.000  11/1
+encoder  A1+A2+B    0.887  1.000  0.002  0.878  1.000  1.000  1.000  0.000  11/1
+rf       A1+A2+B    1.000  1.000  0.000  1.000  1.000  0.000  0.000  0.000  11/1
+
+== version level   seen-OS hosts: coverage (named or mixed), accuracy on those, unnamed share; unseen-OS hosts: novelty, not mislabeled (novel + unnamed)
+method   features   cov/c  acc/c  unn/c  cov/h  acc/h  nov/c  nml/c  mixed  hosts seen/unseen
+ja4t     A1         1.000  0.000  0.000  1.000  0.000  0.000  0.501  1.000  7/5
+gower    A1         1.000  0.000  0.000  1.000  0.000  0.393  0.501  1.000  7/5
+gower    A1+A2      0.660  0.000  0.000  0.716  0.000  0.770  0.879  1.000  7/5
+gower    A1+B       0.611  0.001  0.000  0.664  0.001  0.883  0.886  0.998  7/5
+gower    A1+A2+B    0.625  0.000  0.000  0.683  0.000  0.884  0.886  1.000  7/5
+encoder  A1         1.000  0.000  0.000  1.000  0.000  0.393  0.501  1.000  7/5
+encoder  A1+A2      1.000  0.000  0.000  1.000  0.000  0.488  0.596  1.000  7/5
+encoder  A1+B       0.953  0.000  0.000  0.959  0.000  0.428  0.511  1.000  7/5
+encoder  A1+A2+B    0.963  0.000  0.000  0.960  0.000  0.507  0.510  1.000  7/5
+rf       A1+A2+B    1.000  0.497  0.000  1.000  0.511  0.000  0.000  0.000  7/5
+
+== novel pool (novel labeled connections pooled over folds, clustered again)
+method   features     conns  family: clusters noise purity   version: clusters noise purity
+encoder  A1           31822                3  0.000  1.000                  3  0.000  1.000
+gower    A1           31822                3  0.000  1.000                  3  0.000  1.000
+encoder  A1+A2        39515                6  0.000  1.000                  6  0.000  0.918
+gower    A1+A2        79939                8  0.000  1.000                  8  0.000  0.759
+encoder  A1+B         37061               29  0.001  1.000                 29  0.001  0.952
+gower    A1+B         91623               58  0.001  1.000                 58  0.001  0.694
+encoder  A1+A2+B      43005               58  0.002  1.000                 58  0.002  0.966
+gower    A1+A2+B      90980               95  0.001  1.000                 95  0.001  0.791
+
+== per host, encoder A1+A2+B, family level, pct 95
+host            label               conns tuples  seen    cov    acc unnamed
+192.168.10.12   linux/ubuntu16      11309     15  True  0.959  1.000   0.000
+192.168.10.14   windows/10          10665     30  True  0.996  1.000   0.000
+192.168.10.15   windows/10           6988     29  True  0.997  1.000   0.000
+192.168.10.16   linux/ubuntu16       8917     14  True  0.944  1.000   0.000
+192.168.10.17   linux/ubuntu14       7807     14  True  0.927  1.000   0.000
+192.168.10.19   linux/ubuntu14       5734     12  True  0.947  1.000   0.000
+192.168.10.25   macos/unknown       31822     56 False  0.000      -   0.000
+192.168.10.5    windows/8.1         20678     55  True  0.993  1.000   0.000
+192.168.10.50   linux/ubuntu16        276      5  True  0.949  1.000   0.000
+192.168.10.51   linux/ubuntu12       9616     10  True  0.938  1.000   0.000
+192.168.10.8    windows/vista        8822     38  True  0.011  1.000   0.026
+192.168.10.9    windows/7           10057     39  True  0.997  1.000   0.000

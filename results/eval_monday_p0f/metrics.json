@@ -1,0 +1,44 @@
+{
+ "metrics": {
+  "family_all": {
+   "coverage_conn": 0.9999924636938451,
+   "accuracy_conn": 1.0,
+   "coverage_host": 0.9999921862791061,
+   "accuracy_host": 1.0,
+   "hosts": 12
+  },
+  "family_without_mac": {
+   "coverage_conn": 0.9999900861513448,
+   "accuracy_conn": 1.0,
+   "coverage_host": 0.999991475940843,
+   "accuracy_host": 1.0,
+   "hosts": 11
+  },
+  "version_known_hosts": {
+   "coverage_conn": 0.9999900861513448,
+   "accuracy_conn": 0.6416306459927826,
+   "coverage_host": 0.999991475940843,
+   "accuracy_host": 0.6361086442332211,
+   "hosts": 11
+  }
+ },
+ "p0f_versions_table": {
+  "Windows 7 or 8": [
+   "windows/7",
+   "windows/8.1"
+  ],
+  "Windows NT kernel 5.x": [
+   "windows/xp"
+  ],
+  "Linux 3.11 and newer": [
+   "linux/ubuntu14",
+   "linux/ubuntu16"
+  ],
+  "Linux 3.1-3.10": [
+   "linux/ubuntu12"
+  ],
+  "Linux 2.6.x": []
+ },
+ "test": "data/test/cic-ids2017/records/cic_monday.jsonl",
+ "p0f_output": "data/test/cic-ids2017/records/p0f_monday.txt"
+}

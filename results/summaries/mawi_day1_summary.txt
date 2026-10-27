@@ -1,0 +1,59 @@
+== Overview (1 file(s))
+records               3,150,689
+unique hosts             48,100
+IPv6 records             15,916     0.5%
+unique tuples A1         66,222   (distinct JA4T-equivalent strings)
+unique tuples A1+A2      69,133
+unique tuples all        71,563   (= train_encoder.py dedup count)
+
+== Handshake (group B) coverage
+  ACK            51,706     1.6%
+  RST            12,218     0.4%
+  NONE            4,470     0.1%
+  unknown     3,082,295    97.8%
+
+== Top 20 option layouts
+     records  share    hosts    uniq  TTL buckets                typical of                   layout
+   1,258,892  40.0%    7,699   1,149  64:95.6%, 128:4.4%, 255:0.0% Windows (Vista+)             MSS,NOP,WS,NOP,NOP,SOK
+     947,096  30.1%    5,417   6,835  255:60.1%, 64:39.4%, 128:0.5% scanner (no options)         (none)
+     657,500  20.9%    4,881  58,662  255:51.5%, 64:26.4%, 128:22.0% scanner (masscan/zmap/nmap)  MSS
+     223,297   7.1%   28,917   3,244  64:99.3%, 128:0.6%, 255:0.1% Linux / Android              MSS,SOK,TS,NOP,WS
+      21,169   0.7%      734      22  64:100.0%, 32:0.0%                                      MSS,TS,WS,SOK
+      10,838   0.3%        7       6  128:100.0%                                              MSS,NOP,WS,TS,NOP,NOP
+       9,200   0.3%      186     114  64:90.2%, 128:9.8%, 255:0.0% old Windows (XP/2003)        MSS,NOP,NOP,SOK
+       8,683   0.3%    1,127     586  64:99.8%, 255:0.1%, 32:0.1% macOS / iOS                  MSS,NOP,WS,NOP,NOP,TS,SOK
+       8,227   0.3%      650     496  128:59.5%, 64:40.4%, 255:0.1%                              MSS,NOP,NOP,SOK,NOP,WS
+       2,899   0.1%        5       5  64:100.0%                                               MSS,SOK,NOP,WS
+       1,133   0.0%      232     190  128:67.2%, 64:32.1%, 255:0.7% FreeBSD                      MSS,NOP,WS,SOK,TS
+         385   0.0%       55      29  64:100.0%                                               MSS,NOP,WS
+         265   0.0%      104      45  64:100.0%                                               MSS,NOP,NOP,TS,NOP,WS
+         221   0.0%      131      43  64:92.3%, 128:6.8%, 255:0.9%                              MSS,SOK
+         178   0.0%       33      14  64:96.6%, 255:3.4%                                      MSS,SOK,TS
+         175   0.0%       24       8  64:100.0%                                               MSS,SOK,TS,NOP,WS,MPTCP
+         110   0.0%        9       5  64:100.0%                                               MSS,NOP,NOP,TS
+         101   0.0%       16      27  64:100.0%                                               MSS,SOK,NOP,NOP,NOP,NOP,NOP,NOP,NOP,NOP,NOP,NOP,NOP,WS
+          95   0.0%       25       3  64:100.0%                                               NOP,NOP,NOP,NOP,NOP,NOP,NOP,NOP
+          47   0.0%       26      19  64:100.0%                                               MSS,SOK,TS,NOP,WS,TFO,NOP,NOP
+  ... 41 distinct layouts in total
+
+== Top 20 JA4T-equivalent strings (window_options_mss_wscale)
+   1,114,051  35.4%    1,006 hosts  65535_MSS,NOP,WS,NOP,NOP,SOK_1460_8
+     435,376  13.8%    1,225 hosts  65535_-_0_0
+     406,648  12.9%      938 hosts  1024_-_0_0
+     214,540   6.8%      910 hosts  65535_MSS_1460_0
+      86,290   2.7%       56 hosts  64240_MSS_1460_0
+      83,486   2.6%      115 hosts  1025_MSS_1460_0
+      70,677   2.2%    2,642 hosts  61690_MSS,NOP,WS,NOP,NOP,SOK_1460_8
+      67,227   2.1%      384 hosts  42340_MSS,SOK,TS,NOP,WS_1460_10
+      50,972   1.6%      330 hosts  1024_MSS_1460_0
+      40,140   1.3%        4 hosts  14600_MSS,NOP,WS,NOP,NOP,SOK_1460_3
+      27,693   0.9%      516 hosts  65535_MSS,SOK,TS,NOP,WS_1460_7
+      22,372   0.7%      323 hosts  1024_MSS_1412_0
+      21,169   0.7%      734 hosts  5840_MSS,TS,WS,SOK_1460_1
+      20,550   0.7%    1,740 hosts  65535_MSS,NOP,WS,NOP,NOP,SOK_1440_8
+      18,746   0.6%      255 hosts  14600_MSS_1460_0
+      18,347   0.6%    4,606 hosts  65535_MSS,SOK,TS,NOP,WS_1460_6
+      15,357   0.5%    2,803 hosts  64240_MSS,SOK,TS,NOP,WS_1460_7
+      11,796   0.4%        2 hosts  1300_MSS_536_0
+      11,247   0.4%      337 hosts  42600_MSS,SOK,TS,NOP,WS_1420_7
+      10,838   0.3%        7 hosts  64240_MSS,NOP,WS,TS,NOP,NOP_1460_8

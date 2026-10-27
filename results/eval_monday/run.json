@@ -1,0 +1,98 @@
+{
+ "date": "2026-10-24T17:34:55",
+ "args": {
+  "model": "models",
+  "test": "data/test/cic-ids2017/records/cic_monday.jsonl",
+  "out": "results/eval_monday",
+  "features": null,
+  "methods": [
+   "ja4t",
+   "gower",
+   "encoder",
+   "rf"
+  ],
+  "min_cluster_size": 15,
+  "min_samples": 5,
+  "purity": 0.9,
+  "percentiles": [
+   80,
+   81,
+   82,
+   83,
+   84,
+   85,
+   86,
+   87,
+   88,
+   89,
+   90,
+   91,
+   92,
+   93,
+   94,
+   95,
+   96,
+   97,
+   98,
+   99
+  ],
+  "main_pct": 95,
+  "max_repeat": 25,
+  "max_fit": 30000,
+  "seed": 0
+ },
+ "test_file": {
+  "path": "data/test/cic-ids2017/records/cic_monday.jsonl",
+  "bytes": 81585793,
+  "mtime": "2026-10-24T17:31:39.597909"
+ },
+ "labeled_connections": 132691,
+ "host_labels": {
+  "192.168.10.9": "windows/7",
+  "192.168.10.12": "linux/ubuntu16",
+  "192.168.10.17": "linux/ubuntu14",
+  "192.168.10.50": "linux/ubuntu16",
+  "192.168.10.25": "macos/unknown",
+  "192.168.10.19": "linux/ubuntu14",
+  "192.168.10.14": "windows/10",
+  "192.168.10.16": "linux/ubuntu16",
+  "192.168.10.5": "windows/8.1",
+  "192.168.10.51": "linux/ubuntu12",
+  "192.168.10.8": "windows/vista",
+  "192.168.10.15": "windows/10"
+ },
+ "model": {
+  "path": "models",
+  "feature_version": 1,
+  "train_args": {
+   "cmd": "train",
+   "train": ".\\data\\train\\mawi\\records\\mawi_day1.jsonl",
+   "eval": null,
+   "out": "models",
+   "steps": 3000,
+   "batch": 512,
+   "lr": 0.001,
+   "temperature": 0.1,
+   "dim": 32,
+   "mask_a2": 0.3,
+   "mask_b": 0.3,
+   "cap_per_family": 3200,
+   "eval_every": 250,
+   "seed": 0
+  },
+  "augment": {
+   "ttl": 0.8,
+   "mss": 0.4,
+   "ipid": 0.1,
+   "sport": 0.2,
+   "strip_opt": 0.02,
+   "ecn_bleach": 0.02
+  }
+ },
+ "versions": {
+  "python": "3.14.7",
+  "numpy": "2.5.4",
+  "torch": "2.14.1+cpu",
+  "sklearn": "1.9.1"
+ }
+}

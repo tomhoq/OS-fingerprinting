@@ -1,0 +1,13 @@
+host,label,n,named,family_correct,version_scored,version_correct,p0f_labels
+192.168.10.51,linux/ubuntu12,9616,9616,9616,True,0,Linux 3.11 and newer:9616
+192.168.10.17,linux/ubuntu14,7807,7807,7807,True,7807,Linux 3.11 and newer:7807
+192.168.10.19,linux/ubuntu14,5734,5734,5734,True,5734,Linux 3.11 and newer:5734
+192.168.10.12,linux/ubuntu16,11309,11309,11309,True,11309,Linux 3.11 and newer:11309
+192.168.10.16,linux/ubuntu16,8917,8917,8917,True,8917,Linux 3.11 and newer:8917
+192.168.10.50,linux/ubuntu16,276,276,276,True,276,Linux 3.11 and newer:276
+192.168.10.25,macos/unknown,31822,31822,31822,False,,Mac OS X 10.x:31822
+192.168.10.14,windows/10,10665,10664,10664,True,0,Windows 7 or 8:10649; Windows NT kernel 5.x:15; unknown:1
+192.168.10.15,windows/10,6988,6988,6988,True,0,Windows 7 or 8:6983; Windows NT kernel 5.x:5
+192.168.10.9,windows/7,10057,10057,10057,True,10057,Windows 7 or 8:10057
+192.168.10.5,windows/8.1,20678,20678,20678,True,20620,Windows 7 or 8:20620; Windows NT kernel 5.x:58
+192.168.10.8,windows/vista,8822,8822,8822,True,0,Windows 7 or 8:8822

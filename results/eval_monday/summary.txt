@@ -1,0 +1,54 @@
+Leave-one-host-out on data/test/cic-ids2017/records/cic_monday.jsonl: 132691 labeled connections, 12 hosts
+HDBSCAN min_cluster_size=15 min_samples=5, purity 0.9, radius percentile 95 (JA4T and RF: no radius)
+
+== family level   (seen-OS hosts: coverage, accuracy on assigned; unseen-OS hosts: novelty)
+method   features   cov/c  acc/c  cov/h  acc/h  nov/c  nov/h  mixed  hosts seen/unseen
+ja4t     A1         0.914  1.000  0.910  1.000  1.000  1.000  0.000  11/1
+gower    A1         0.914  1.000  0.910  1.000  1.000  1.000  0.000  11/1
+gower    A1+A2      0.845  1.000  0.848  1.000  1.000  1.000  0.000  11/1
+gower    A1+B       0.912  1.000  0.905  1.000  1.000  1.000  0.000  11/1
+gower    A1+A2+B    0.838  1.000  0.840  1.000  1.000  1.000  0.000  11/1
+encoder  A1         0.914  1.000  0.910  1.000  1.000  1.000  0.000  11/1
+encoder  A1+A2      0.845  1.000  0.848  1.000  1.000  1.000  0.000  11/1
+encoder  A1+B       0.912  1.000  0.909  1.000  1.000  1.000  0.000  11/1
+encoder  A1+A2+B    0.838  1.000  0.840  1.000  1.000  1.000  0.000  11/1
+rf       A1+A2+B    1.000  1.000  1.000  1.000  0.000  0.000  0.000  11/1
+
+== version level   (seen-OS hosts: coverage, accuracy on assigned; unseen-OS hosts: novelty)
+method   features   cov/c  acc/c  cov/h  acc/h  nov/c  nov/h  mixed  hosts seen/unseen
+ja4t     A1         1.000  0.000  1.000  0.000  0.501  0.398  1.000  7/5
+gower    A1         1.000  0.000  1.000  0.000  0.501  0.398  1.000  7/5
+gower    A1+A2      1.000  0.000  1.000  0.000  0.586  0.534  1.000  7/5
+gower    A1+B       0.998  0.000  0.992  0.000  0.501  0.398  0.999  7/5
+gower    A1+A2+B    0.998  0.000  0.991  0.000  0.593  0.541  1.000  7/5
+encoder  A1         1.000  0.000  1.000  0.000  0.501  0.398  1.000  7/5
+encoder  A1+A2      1.000  0.000  1.000  0.000  0.585  0.534  1.000  7/5
+encoder  A1+B       0.999  0.000  0.999  0.000  0.501  0.398  0.999  7/5
+encoder  A1+A2+B    0.998  0.000  0.992  0.000  0.593  0.540  1.000  7/5
+rf       A1+A2+B    1.000  0.497  1.000  0.511  0.000  0.000  0.000  7/5
+
+== novel pool (novel connections pooled over folds, clustered again)
+method   features     conns  family: clusters noise purity   version: clusters noise purity
+encoder  A1           40544                4  0.000  1.000                  4  0.000  1.000
+gower    A1           40544                4  0.000  1.000                  4  0.000  1.000
+encoder  A1+A2        47413                8  0.000  1.000                  8  0.000  1.000
+gower    A1+A2        47443                9  0.000  1.000                  9  0.000  1.000
+encoder  A1+B         40664               38  0.001  1.000                 38  0.001  0.999
+gower    A1+B         40678               37  0.003  1.000                 37  0.003  1.000
+encoder  A1+A2+B      48154               68  0.002  1.000                 68  0.002  1.000
+gower    A1+A2+B      48177               68  0.002  1.000                 68  0.002  0.999
+
+== per host, encoder A1+A2+B, family level, pct 95
+host            label               conns tuples  seen    cov    acc
+192.168.10.12   linux/ubuntu16      11309     15  True  0.997  1.000
+192.168.10.14   windows/10          10665     30  True  0.996  1.000
+192.168.10.15   windows/10           6988     29  True  0.999  1.000
+192.168.10.16   linux/ubuntu16       8917     14  True  1.000  1.000
+192.168.10.17   linux/ubuntu14       7807     14  True  1.000  1.000
+192.168.10.19   linux/ubuntu14       5734     12  True  1.000  1.000
+192.168.10.25   macos/unknown       31822     56 False  0.000      -
+192.168.10.5    windows/8.1         20678     55  True  0.968  1.000
+192.168.10.50   linux/ubuntu16        276      5  True  0.949  1.000
+192.168.10.51   linux/ubuntu12       9616     10  True  1.000  1.000
+192.168.10.8    windows/vista        8822     38  True  0.011  1.000
+192.168.10.9    windows/7           10057     39  True  0.319  1.000

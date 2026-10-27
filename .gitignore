@@ -1,0 +1,7 @@
+# Captures, records and trained models are large; record their provenance in results instead.
+data/
+models/
+.venv/
+__pycache__/
+*.pyc
+results/distortion*

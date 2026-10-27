@@ -1,0 +1,99 @@
+132691 labeled connections from 12 hosts; 100692 reference connections; feature sets ['A1', 'A1+A2', 'A1+B', 'A1+A2+B']
+[A1] reference: 100692 connections, 5459 unique tuples; labeled: 132691 connections, 8 unique tuples
+  [A1] encoder: epsilon 0.0200, 82 reference clusters, 0.8% of reference connections are noise
+  [A1] gower: epsilon 0.0150, 59 reference clusters, 1.7% of reference connections are noise
+[A1+A2] reference: 100692 connections, 5576 unique tuples; labeled: 132691 connections, 11 unique tuples
+  [A1+A2] encoder: epsilon 0.0180, 114 reference clusters, 1.0% of reference connections are noise
+  [A1+A2] gower: epsilon 0.0102, 89 reference clusters, 1.6% of reference connections are noise
+[A1+B] reference: 100692 connections, 5732 unique tuples; labeled: 132691 connections, 121 unique tuples
+  [A1+B] encoder: epsilon 0.0309, 95 reference clusters, 1.1% of reference connections are noise
+  [A1+B] gower: epsilon 0.0068, 88 reference clusters, 2.0% of reference connections are noise
+[A1+A2+B] reference: 100692 connections, 5848 unique tuples; labeled: 132691 connections, 126 unique tuples
+  [A1+A2+B] encoder: epsilon 0.0601, 104 reference clusters, 1.3% of reference connections are noise
+  [A1+A2+B] gower: epsilon 0.0411, 97 reference clusters, 1.9% of reference connections are noise
+
+Leave-one-host-out on data/test/cic-ids2017/records/cic_monday.jsonl: 132691 labeled connections, 12 hosts
+Reference (unlabeled, clustered first): mawi_day1_isn.jsonl 100000/3150689, hp-20260928-23.jsonl 692/692
+HDBSCAN min_cluster_size=15 min_samples=5 epsilon=auto (p95 of augmentation distances if auto), purity 0.9
+assignment: nearest cluster member within max(core distance, epsilon) x 1.0
+
+== reference clusters (names when all 12 hosts attach labels)
+method   features  clusters  noise  named  mixed  unnamed  labeled conns in clusters
+encoder  A1              82  0.008      5      0       77  100869/132691
+gower    A1              59  0.017      5      0       54  100869/132691
+exact    A1            5459
+encoder  A1+A2          114  0.010      7      0      107  100865/132691
+gower    A1+A2           89  0.016      6      0       83  52751/132691
+encoder  A1+B            95  0.011      8      0       87  99421/132691
+gower    A1+B            88  0.020      7      0       81  43814/132691
+encoder  A1+A2+B        104  0.013      8      0       96  99319/132691
+gower    A1+A2+B         97  0.019     10      0       87  43504/132691
+
+== cluster names by provenance (all 12 hosts attach labels; reference labels fill the rest, SPEC 9.4.2)
+method   features    lab signature  unnamed scan-like conflicts  signature clusters whose sources also scan (independent check)
+encoder  A1            5         0       77        28         0       -
+gower    A1            5         0       54        13         0       -
+encoder  A1+A2         5         2      107        43         0   0.960
+gower    A1+A2         4         2       83        23         0   0.961
+encoder  A1+B          8         0       87        26         0       -
+gower    A1+B          7         0       81        22         0       -
+encoder  A1+A2+B       6         2       96        28         0   0.881
+gower    A1+A2+B       7         3       87        29         0   0.954
+scan-like = unnamed clusters whose reference connections come >= 50% from scan-like sources (behaviour is an attribute, never a name)
+circularity: scanner/zmap uses A2 features, scanner/mirai uses A2 features (circular for A1+A2 and A1+A2+B); masscan and behaviour use metadata only
+sources: scanner/zmap: Durumeric et al., USENIX Security 2014, sec. 3 (IP ID = 54321); scanner/masscan: Durumeric et al., USENIX Security 2014, sec. 3 (ip_id = dst_addr ^ dst_port ^ seq); scanner/mirai: Antonakakis et al., USENIX Security 2017, sec. 3 (seq = destination IP); scan behaviour (attribute): Durumeric et al., USENIX Security 2014, sec. 3 (>= N unique addresses on one port)
+epsilon per method/feature set: encoder A1=0.0200, gower A1=0.0150, encoder A1+A2=0.0180, gower A1+A2=0.0102, encoder A1+B=0.0309, gower A1+B=0.0068, encoder A1+A2+B=0.0601, gower A1+A2+B=0.0411
+
+== family level   seen-OS hosts: coverage (named or mixed), accuracy on those, unnamed share, scan/c = share given a scanner name (always wrong); unseen-OS hosts: novelty, not mislabeled (novel + unnamed)
+method   features   cov/c  acc/c  unn/c scan/c  cov/h  acc/h  nov/c  nml/c  mixed   set machines  hosts seen/unseen
+exact    A1         0.914  1.000  0.086  0.000  0.910  1.000  0.001  1.000  0.000 1.000   11/12   11/1
+gower    A1         0.914  1.000  0.086  0.000  0.910  1.000  1.000  1.000  0.000 1.000   11/12   11/1
+gower    A1+A2      0.437  1.000  0.086  0.000  0.548  1.000  1.000  1.000  0.000 1.000    7/12   11/1
+gower    A1+B       0.432  1.000  0.002  0.000  0.538  1.000  1.000  1.000  0.000 1.000    7/12   11/1
+gower    A1+A2+B    0.429  1.000  0.002  0.000  0.536  1.000  1.000  1.000  0.000 1.000    7/12   11/1
+encoder  A1         0.914  1.000  0.086  0.000  0.910  1.000  1.000  1.000  0.000 1.000   11/12   11/1
+encoder  A1+A2      0.914  1.000  0.086  0.000  0.910  1.000  1.000  1.000  0.000 1.000   11/12   11/1
+encoder  A1+B       0.905  1.000  0.080  0.000  0.897  1.000  1.000  1.000  0.000 1.000   11/12   11/1
+encoder  A1+A2+B    0.904  1.000  0.080  0.000  0.896  1.000  1.000  1.000  0.000 1.000   11/12   11/1
+rf       A1+A2+B    1.000  1.000  0.000  0.000  1.000  1.000  0.000  0.000  0.000 1.000   11/12   11/1
+
+== version level   seen-OS hosts: coverage (named or mixed), accuracy on those, unnamed share, scan/c = share given a scanner name (always wrong); unseen-OS hosts: novelty, not mislabeled (novel + unnamed)
+method   features   cov/c  acc/c  unn/c scan/c  cov/h  acc/h  nov/c  nml/c  mixed   set machines  hosts seen/unseen
+exact    A1         1.000  0.999  0.000  0.000  1.000  0.999  0.000  0.501  0.000 3.000    9/12   7/5
+gower    A1         1.000  0.999  0.000  0.000  1.000  0.999  0.393  0.501  0.000 3.000    9/12   7/5
+gower    A1+A2      0.660  0.998  0.000  0.000  0.716  0.857  0.770  0.878  0.000 2.999    9/12   7/5
+gower    A1+B       0.653  1.000  0.000  0.000  0.702  0.989  0.876  0.879  0.000 2.999    9/12   7/5
+gower    A1+A2+B    0.650  0.998  0.000  0.000  0.700  0.857  0.878  0.881  0.000 2.999    9/12   7/5
+encoder  A1         1.000  0.999  0.000  0.000  1.000  0.999  0.393  0.501  0.000 3.000    9/12   7/5
+encoder  A1+A2      1.000  0.999  0.000  0.000  1.000  0.999  0.393  0.501  0.000 3.000    9/12   7/5
+encoder  A1+B       0.989  0.999  0.000  0.000  0.983  0.999  0.404  0.504  0.000 3.000    9/12   7/5
+encoder  A1+A2+B    0.989  0.999  0.000  0.000  0.983  0.999  0.405  0.505  0.000 3.000    9/12   7/5
+rf       A1+A2+B    1.000  0.387  0.000  0.000  1.000  0.414  0.000  0.000  0.000 1.000    3/12   7/5
+version ceiling (each tuple -> its most frequent version, all labels known; optimistic): A1 0.62 (linux 0.47, macos 1.00, windows 0.51), A1+A2 0.62 (linux 0.47, macos 1.00, windows 0.51), A1+B 0.63 (linux 0.47, macos 1.00, windows 0.54), A1+A2+B 0.63 (linux 0.47, macos 1.00, windows 0.54)
+set = mean number of versions in the predicted name (1 = a single version); machines = held-out machines whose most frequent outcome is right (unseen OS: novel or unnamed)
+
+== novel pool (novel labeled connections pooled over folds, clustered again)
+method   features     conns  family: clusters noise purity   version: clusters noise purity
+encoder  A1           31822                3  0.000  1.000                  3  0.000  1.000
+gower    A1           31822                3  0.000  1.000                  3  0.000  1.000
+encoder  A1+A2        31826                3  0.000  1.000                  3  0.000  1.000
+gower    A1+A2        79940                4  0.000  1.000                  4  0.000  0.655
+encoder  A1+B         33270               26  0.001  1.000                 26  0.001  0.986
+gower    A1+B         88877               59  0.001  1.000                 59  0.001  0.702
+encoder  A1+A2+B      33372               28  0.001  1.000                 28  0.001  0.985
+gower    A1+A2+B      89187               59  0.001  1.000                 59  0.001  0.702
+
+== per host, encoder A1+A2+B, family level, scale 1.0
+host            label               conns tuples  seen    cov    acc unnamed
+192.168.10.12   linux/ubuntu16      11309      8  True  0.986  1.000   0.000
+192.168.10.14   windows/10          10665     30  True  0.996  1.000   0.000
+192.168.10.15   windows/10           6988     29  True  0.997  1.000   0.000
+192.168.10.16   linux/ubuntu16       8917      8  True  0.985  1.000   0.000
+192.168.10.17   linux/ubuntu14       7807      8  True  0.984  1.000   0.000
+192.168.10.19   linux/ubuntu14       5734      7  True  0.982  1.000   0.000
+192.168.10.25   macos/unknown       31822     34 False  0.000      -   0.000
+192.168.10.5    windows/8.1         20678     34  True  0.995  1.000   0.000
+192.168.10.50   linux/ubuntu16        276      3  True  0.949  1.000   0.000
+192.168.10.51   linux/ubuntu12       9616      5  True  0.977  1.000   0.000
+192.168.10.8    windows/vista        8822     38  True  0.011  1.000   0.919
+192.168.10.9    windows/7           10057     25  True  0.998  1.000   0.000

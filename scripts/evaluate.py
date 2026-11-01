@@ -24,6 +24,7 @@ Outputs in --out:
   curves.csv           accuracy vs coverage, assignment threshold scale swept over --scales
   hosts.csv            per held-out host metrics (incl. unique-fingerprint counts)
   confusion.csv        true vs predicted label at --main-scale (both levels)
+  hints_<m>_<fs>.csv   flagged connections with their "closest known OS" hint and what differs (--main-scale)
   clusters_<m>_<fs>.csv  reference clusters with their names when all 12 hosts label them
   run.json             provenance: arguments, model metadata, data files, library versions
 
@@ -63,7 +64,7 @@ REF_PREFIX = "ref:"                       # reference hosts are kept apart from 
 HARD_NUM = {"mss_absent", "df", "ecn_setup", "ts_val_zero", "ts_ecr_nonzero", "urg_ptr_no_flag",
             "ack_nonzero", "reserved_bits", "payload_in_syn", "isn_eq_dst", "ipid_54321",
             "present_a2", "present_b"}
-SOFT_NUM = {"win_norm", "win_per_mss_log", "win_is_mss_mult", "mss_log", "ipid_zero", "eol_pad",
+SOFT_NUM = {"win_norm", "win_per_mss_log", "mss_log", "ipid_zero", "eol_pad",
             "ack_bytes_log", "ack_ratio_log", "ttl_change", "ack_win_absent"}
 assert HARD_NUM | SOFT_NUM == {n for n, _ in NUM_SPECS} and not HARD_NUM & SOFT_NUM
 HARD_CAT = (CAT_INDEX["shift"], CAT_INDEX["ttl_bucket"], CAT_INDEX["hs_outcome"])
@@ -103,6 +104,53 @@ def describe(rec):
         if ipid is not None and hs.get("ack_ipid") is not None:
             parts.append(f"ipid+{(hs['ack_ipid'] - ipid) % 65536}")
     return " | ".join(parts)
+
+
+def tuple_diff(a, b):
+    """What differs between two connections' fingerprints, in words (for hints)."""
+    sa, sb, ha, hb = a["syn"], b["syn"], a.get("hs") or {}, b.get("hs") or {}
+    out = []
+    if (sa.get("options") or []) != (sb.get("options") or []):
+        out.append(f"options {','.join(sa.get('options') or []) or '-'} vs {','.join(sb.get('options') or []) or '-'}")
+    for k, lab in (("window", "window"), ("mss", "MSS"), ("wscale", "scale")):
+        if sa.get(k) != sb.get(k):
+            out.append(f"{lab} {sa.get(k)} vs {sb.get(k)}")
+    ta, tb = ttl_bucket(sa.get("ttl")), ttl_bucket(sb.get("ttl"))
+    if ta != tb:
+        rng = lambda t: f"<={TTL_BUCKETS[t]}" if t < len(TTL_BUCKETS) else "?"  # noqa: E731
+        out.append(f"TTL range {rng(ta)} vs {rng(tb)}")
+    if bool(sa.get("df")) != bool(sb.get("df")):
+        out.append("DF")
+    if (sa.get("ipid") == 0) != (sb.get("ipid") == 0):
+        out.append("IP ID zero")
+    if bool(sa.get("ece") and sa.get("cwr")) != bool(sb.get("ece") and sb.get("cwr")):
+        out.append("ECN")
+    if ha.get("outcome") != hb.get("outcome"):
+        out.append(f"handshake {ha.get('outcome')} vs {hb.get('outcome')}")
+    elif ha and hb:
+        if ha.get("ack_window_bytes") != hb.get("ack_window_bytes"):
+            out.append(f"ACK window {ha.get('ack_window_bytes')} vs {hb.get('ack_window_bytes')}")
+        if a["syn"].get("ttl") is not None and ha.get("ack_ttl") is not None and \
+                (ha["ack_ttl"] - sa["ttl"]) != (hb.get("ack_ttl", 0) - (sb.get("ttl") or 0)):
+            out.append(f"SYN->ACK TTL change {ha['ack_ttl'] - sa['ttl']} vs {hb.get('ack_ttl', 0) - (sb.get('ttl') or 0)}")
+    return "; ".join(out) or "nothing visible (embedding distance only)"
+
+
+def hint_members(ref_cluster, names):
+    """Member keys of clusters that carry an OS name from lab hosts (not mixed, unnamed or scanner)."""
+    return np.array(sorted(k for k, c in ref_cluster.items()
+                           if names["family"][c] not in (UNNAMED, MIXED) and names["family"][c] not in REF_FAMILIES),
+                    dtype=np.int64)
+
+
+def closest_known(space, keys, ref_cluster, names, max_dist):
+    """For each key: (family of the nearest lab-named cluster member, distance, that member) or None."""
+    mk = hint_members(ref_cluster, names)
+    if not len(keys) or not len(mk):
+        return {int(k): None for k in keys}
+    idx, d = space.nearest(np.asarray(keys, dtype=np.int64), mk)
+    return {int(k): (names["family"][ref_cluster[int(mk[i])]], float(dd), int(mk[i]))
+            if i >= 0 and dd <= max_dist else None for k, i, dd in zip(keys, idx, d)}
 
 
 def auto_epsilon(space, model, table, keys, args, aug_p):
@@ -494,11 +542,17 @@ def purity_of(clusters_rows):
 
 
 # ---------------------------------------------------------------- scoring
-def host_record(method, fs, level, scale, host, label, seen, n, uniq, preds):
+def host_record(method, fs, level, scale, host, label, seen, n, uniq, preds, hints=None):
     """preds: list of (predicted label, NOVEL or UNNAMED, count)."""
     rec = {"method": method, "features": fs, "level": level, "scale": scale, "host": host,
            "label": level_label(label, level), "seen": seen, "n": n, "unique_tuples": uniq,
-           "assigned": 0, "correct": 0, "mixed": 0, "unnamed": 0, "ref_labeled": 0, "set_size": 0}
+           "assigned": 0, "correct": 0, "mixed": 0, "unnamed": 0, "ref_labeled": 0, "set_size": 0,
+           "flagged_hintable": 0, "hinted": 0, "hint_correct": 0}
+    if hints is not None:                                      # [(hint family or None, count)] for flagged conns
+        for hf, c in hints:
+            rec["flagged_hintable"] += c
+            rec["hinted"] += c if hf else 0
+            rec["hint_correct"] += c if hf and hf == level_label(label, "family") else 0
     votes = Counter()
     for p, c in preds:
         votes[p] += c
@@ -546,6 +600,9 @@ def aggregate(recs):
             "false_novel": ratio(sum(novel(r) for r in seen), s(seen, "n")),
             "mixed_share": ratio(s(seen, "mixed"), s(seen, "assigned")),
             "mean_set_size": ratio(s(seen, "set_size"), s(seen, "assigned")),
+            "hint_coverage": ratio(s(seen, "hinted"), s(seen, "flagged_hintable")),
+            "hint_accuracy": ratio(s(seen, "hint_correct"), s(seen, "hinted")),
+            "unseen_hinted": ratio(s(unseen, "hinted"), s(unseen, "flagged_hintable")),
             "novelty": ratio(sum(novel(r) for r in unseen), s(unseen, "n")),
             "unseen_unnamed": ratio(s(unseen, "unnamed"), s(unseen, "n")),
             "not_mislabeled": ratio(s(unseen, "n") - s(unseen, "assigned"), s(unseen, "n")),
@@ -683,9 +740,21 @@ def evaluate_featureset(table, E, host_label, methods, args, out, model, aug_p):
                 train, test, label, seen, n_h, uniq_h = folds[h]
                 names, _ = name_clusters(kcl, n_clusters, train, args.purity)
                 names = apply_reference_names(names, ref_info)
+                hint_rows = None
+                if scale == args.main_scale:                   # closest known OS for flagged connections
+                    flagged = [(k, n) for k, n in test if kcl[k] < 0 or names["family"][kcl[k]] == UNNAMED]
+                    near = closest_known(space, [k for k, _ in flagged], ref_cluster, names, args.hint_max)
+                    hint_rows = [(near[k][0] if near[k] else None, n) for k, n in flagged]
+                    for k, n in flagged:
+                        out["hints"].append({"method": m, "features": fs, "host": h, "label": label, "key": k,
+                                             "connections": n, "verdict": NOVEL if kcl[k] < 0 else UNNAMED,
+                                             "hint": near[k][0] if near[k] else "", "distance": near[k][1] if near[k] else "",
+                                             "differs_in": tuple_diff(table.reps[k], table.reps[near[k][2]]) if near[k] else "",
+                                             "tuple": describe(table.reps[k])})
                 for lv in LEVELS:
                     preds = [(names[lv][kcl[k]] if kcl[k] >= 0 else NOVEL, n) for k, n in test]
-                    out["hosts"].append(host_record(m, fs, lv, scale, h, label, seen[lv], n_h, uniq_h, preds))
+                    out["hosts"].append(host_record(m, fs, lv, scale, h, label, seen[lv], n_h, uniq_h, preds,
+                                                    hint_rows if lv == "family" else None))
                     if scale == args.main_scale:
                         for p, n in preds:
                             out["confusion"][(m, fs, lv, level_label(label, lv), p)] += n
@@ -861,6 +930,14 @@ def write_outputs(out, args, meta, n_recs, host_label, fsets, ref_stats):
         for (m, fs, lv, sc), a in sorted(agg.items(), key=lambda x: (x[0][0], x[0][1], x[0][2], x[0][3] or 0)):
             w.writerow([m, fs, lv, sc, a["conn"]["coverage"], a["conn"]["accuracy"], a["conn"]["unnamed"],
                         a["host"]["coverage"], a["host"]["accuracy"], a["conn"]["novelty"], a["host"]["novelty"]])
+    by_mf = defaultdict(list)
+    for r in out["hints"]:
+        by_mf[(r["method"], r["features"])].append(r)
+    for (m, fs), rs in by_mf.items():
+        with open(os.path.join(args.out, f"hints_{m}_{fs.replace('+', '_')}.csv"), "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(rs[0]))
+            w.writeheader()
+            w.writerows(sorted(rs, key=lambda r: (r["host"], -r["connections"])))
     with open(os.path.join(args.out, "confusion.csv"), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["method", "features", "level", "true", "predicted", "connections"])
@@ -944,6 +1021,16 @@ def write_outputs(out, args, meta, n_recs, host_label, fsets, ref_stats):
             lines.append("set = mean number of versions in the predicted name (1 = a single version); "
                          "machines = held-out machines whose most frequent outcome is right (unseen OS: novel or unnamed)")
         lines.append("")
+    lines.append(f"== hints for flagged connections (family level, scale {args.main_scale}, max distance {args.hint_max})")
+    lines.append(f"{'method':<8} {'features':<9} {'hinted':>7} {'right':>6} {'unseen hinted':>14}  "
+                 "(seen-OS hosts: share of flagged connections with a hint, share of hints naming the true family)")
+    for m in ("gower", "encoder"):
+        for fs in fsets:
+            a = agg.get((m, fs, "family", args.main_scale))
+            if a:
+                c = a["conn"]
+                lines.append(f"{m:<8} {fs:<9} {fmt(c['hint_coverage'], 7)} {fmt(c['hint_accuracy'])} {fmt(c['unseen_hinted'], 14)}")
+    lines.append("")
     lines.append("== novel pool (novel labeled connections pooled over folds, clustered again)")
     lines.append(f"{'method':<8} {'features':<9} {'conns':>8}  family: clusters noise purity   version: clusters noise purity")
     for (m, fs), v in out["novel"].items():
@@ -989,6 +1076,8 @@ def main():
     ap.add_argument("--ref-min-dst", type=int, default=100,
                     help="behaviour rule: distinct addresses on one port that make a source a scanner")
     ap.add_argument("--ref-min-sources", type=int, default=3, help="sources needed for a reference name")
+    ap.add_argument("--hint-max", type=float, default=0.9,
+                    help="no 'closest known OS' hint beyond this distance (about the distance between OS families)")
     ap.add_argument("--ref-min-labeled", type=float, default=0.5,
                     help="share of a cluster's reference connections that must carry a reference label")
     ap.add_argument("--scales", type=float, nargs="+", default=[0.5, 0.75, 1.0, 1.5, 2.0, 3.0],
@@ -1023,7 +1112,7 @@ def main():
     print(f"{len(recs)} labeled connections from {len(host_label)} hosts; {len(ref)} reference connections; "
           f"feature sets {fsets}")
 
-    out = {"hosts": [], "confusion": Counter(), "novel": {}, "reference": {}, "ceiling": {}}
+    out = {"hosts": [], "confusion": Counter(), "novel": {}, "reference": {}, "ceiling": {}, "hints": []}
     for fs in fsets:
         table = Table(recs + ref, fs)
         a2, b = MASK_CONFIGS[fs]

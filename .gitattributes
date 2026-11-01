@@ -1,0 +1,2 @@
+*.sh text eol=lf
+capture/urls.txt text eol=lf

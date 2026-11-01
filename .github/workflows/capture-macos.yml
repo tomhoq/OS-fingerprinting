@@ -1,0 +1,51 @@
+# Labeled macOS captures on GitHub-hosted runners (see capture/README.md). Each job is a
+# fresh VM of one image; capture_macos.sh runs inside it and the result is an artifact.
+name: capture-macos
+
+on:
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: Rounds over the site list
+        default: "1"
+      max_sites:
+        description: Sites to visit, 0 for all of urls.txt (10 for a pilot)
+        default: "10"
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-14, version: macos14 }
+          - { runner: macos-15, version: macos15 }
+          - { runner: macos-26, version: macos26 }
+          - { runner: macos-15-intel, version: macos15 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 350
+    env:
+      INSTANCE: gha-${{ matrix.runner }}-${{ github.run_id }}-${{ github.run_attempt }}
+      VERSION: ${{ matrix.version }}
+      ROUNDS: ${{ inputs.rounds }}
+      MAX_SITES: ${{ inputs.max_sites }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Limit the site list
+        if: inputs.max_sites != '0'
+        run: |
+          grep -v '^#' capture/urls.txt | head -n "$MAX_SITES" > urls.tmp
+          mv urls.tmp capture/urls.txt
+      - name: Capture
+        run: sudo bash capture/capture_macos.sh "$INSTANCE" "$VERSION" "$ROUNDS"
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.INSTANCE }}
+          path: lab_capture/${{ env.INSTANCE }}
+          retention-days: 7
+          if-no-files-found: error

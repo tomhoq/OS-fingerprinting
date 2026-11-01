@@ -20,9 +20,20 @@ case "$IFACE" in utun*) echo "default route is a tunnel ($IFACE): switch off the
 HOSTS=$(grep -v '^#' "$HERE/urls.txt")
 LOG="$OUT/tool_log.tsv"; printf 'time\ttool\ttarget\n' > "$LOG"
 
-tcpdump -i "$IFACE" -n -s 128 -U -w "$OUT/capture.pcap" tcp 2>"$OUT/tcpdump.log" &
+# IPv4 only: IPv6 is off for the capture and restored afterwards (window and MSS differ on IPv6)
+SERVICE=$(networksetup -listnetworkserviceorder | grep -B1 "Device: $IFACE)" | head -1 | sed 's/^([^)]*) //')
+[ -n "$SERVICE" ] || { echo "no network service found for $IFACE"; exit 1; }
+V6_WAS=$(networksetup -getinfo "$SERVICE" | awk -F': ' '/^IPv6:/ {print $2}')
+[ "$V6_WAS" != Manual ] || echo "note: IPv6 is set manually on $SERVICE; set it again after the capture"
+restore_ipv6() { [ "$V6_WAS" = Off ] || networksetup -setv6automatic "$SERVICE" >/dev/null 2>&1; }
+trap restore_ipv6 EXIT
+networksetup -setv6off "$SERVICE" || { echo "could not switch IPv6 off on $SERVICE"; exit 1; }
+sleep 3
+curl -sS -m 15 -o /dev/null https://www.google.com/ || { echo "no connectivity over IPv4: stopping"; exit 1; }
+
+tcpdump -i "$IFACE" -n -s 128 -U -w "$OUT/capture.pcap" ip and tcp 2>"$OUT/tcpdump.log" &
 TCPDUMP=$!
-trap 'kill $TCPDUMP 2>/dev/null; caffeinate_stop' EXIT
+trap 'kill $TCPDUMP 2>/dev/null; caffeinate_stop; restore_ipv6' EXIT
 caffeinate -dims & CAFF=$!
 caffeinate_stop() { kill $CAFF 2>/dev/null; }
 sleep 2
@@ -64,7 +75,7 @@ for round in $(seq 1 "$ROUNDS"); do
     fi
 done
 sleep 15
-kill $TCPDUMP 2>/dev/null; wait $TCPDUMP 2>/dev/null; trap - EXIT; caffeinate_stop
+kill $TCPDUMP 2>/dev/null; wait $TCPDUMP 2>/dev/null; trap - EXIT; caffeinate_stop; restore_ipv6
 sudo -u "$USER_NAME" osascript -e 'tell application "Safari" to quit' >/dev/null 2>&1
 rm -rf "$PROFILE"
 
@@ -78,7 +89,7 @@ cat > "$OUT/manifest.json" <<EOF
 {"instance_id": "$ID", "family": "macos", "version": "$VERSION", "os_pretty": "$(sw_vers -productName) $(sw_vers -productVersion)",
  "kernel": "$(uname -r)", "machine": "$MODEL", "virtualization": "$([ "$VIRT" = 1 ] && echo vm || echo none)",
  "interface": "$IFACE", "mtu": $(ifconfig "$IFACE" | awk '/mtu/ {print $NF; exit}'), "addresses": [$ADDRS],
- "browser": "safari", "rounds": $ROUNDS, "started": "$STARTED", "finished": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+ "browser": "safari", "ip_version": "ipv4 only", "rounds": $ROUNDS, "started": "$STARTED", "finished": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
  "settings": {${SYSCTL%, }}}
 EOF
 chown -R "$USER_NAME" "$OUT"

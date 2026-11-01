@@ -29,6 +29,10 @@ only repeat the same stack; record what you did, as `virtualization` in the mani
 4. **Fresh machine, no personal accounts, no logins.** Only the first 128 bytes of each packet are kept, but those
    can still include visited hostnames. `data/` is not versioned; anonymize before sharing anything.
 5. **One instance id per installation.** Never reuse an id.
+6. **IPv4 only.** The scripts switch IPv6 off on the capture interface and restore it at the end, because window and MSS
+   differ on IPv6. **Connect to the machine over IPv4**, or the session drops when IPv6 goes off, and run long captures
+   inside `tmux`. On a server with a static IPv6 address the address may not return when IPv6 is restored: on Linux run
+   `sudo netplan apply` or reboot.
 
 ## Running
 

@@ -5,3 +5,5 @@ models/
 __pycache__/
 *.pyc
 results/distortion*
+lab_capture/
+*.rdp

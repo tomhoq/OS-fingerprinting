@@ -36,6 +36,7 @@ When code and this spec disagree, fix one of them in the same change. Never let 
 | Synthetic data for smoke tests only | `scripts/make_synthetic.py` | done |
 | Reference labels for unnamed clusters (cited scanner signatures, behaviour) | `scripts/reference_labels.py` | done |
 | p0f baseline (scoring), pcapng to filtered pcap | `scripts/baseline_p0f.py`, `scripts/filter_pcap.py` | done |
+| Lab capture kit; ingest with sanity checks | `capture/`, `scripts/ingest_lab.py` | done, not yet run on real captures |
 | Distortion and spoofing scenarios; experiment runner | `scripts/distort.py`, `scripts/distortion_eval.py` | done (simulation) |
 | Clustering, labeling, open-set evaluation, baselines | `scripts/evaluate.py` | done for 9.5 #1–2; #3–6 **[TODO]** |
 | Rust extractor and featurizer | framework | **[TODO]** |
@@ -56,6 +57,8 @@ Scripts are run from the project root (`python scripts/<name>.py ...`). Default 
 SPEC.md                  this file
 requirements.txt         pinned dependencies (section 11)
 scripts/                 all code; evaluate.py imports featurize() from train_encoder.py
+docs/                    thesis_lessons.md: general findings with evidence and result paths, for writing the thesis
+capture/                 scripts and protocol for labeled lab captures (Linux, Windows, macOS)
 notebooks/               explore_evaluation.ipynb: visual walk-through of data, embeddings, one fold and results (reuses evaluate.py)
 data/                    not versioned
   train/<dataset>/       unlabeled training data (MAWI, honeypot captures)
@@ -111,7 +114,7 @@ One JSON object per line. Only `syn` is required by training.
 
 - Option tokens: `MSS NOP WS SOK TS SACK TFO MPTCP OTHER`, in wire order. EOL is excluded; the number of bytes after EOL goes to `eol_pad`.
 - IPv6: `df` and `ipid` are `null`; `ttl` holds the hop limit.
-- `host`, `label`, `ts`, `dst`, `dport`, `isn`, `conn_id` are **metadata, never features [MUST]**. `isn` (client initial sequence number) is kept only for scanner fingerprints that need it (Masscan, 9.4.2).
+- `host`, `label`, `ts`, `dst`, `dport`, `isn`, `mac`, `conn_id` are **metadata, never features [MUST]**. `mac` appears only with `--labels-mac`, which sets label and host from the SYN's source MAC. `isn` (client initial sequence number) is kept only for scanner fingerprints that need it (Masscan, 9.4.2).
 
 ---
 
@@ -128,7 +131,6 @@ Equivalent to the information in JA4T (`window_options_mss_wscale`), so A1 resul
 | Option layout | token ids, max 12, padded with PAD; empty layout = single EMPTY token |
 | `win_norm` | window / 65535 |
 | `win_per_mss_log` | log2(1 + window / mss) / 7 (0 if MSS absent) |
-| `win_is_mss_mult` | 1 if window > 0 and window mod mss = 0 |
 | `mss_log` | ln(mss) / ln(65535) (0 if absent) |
 | `mss_absent` | 1 if no MSS option |
 | `shift` | categorical 0 to 14, 15 = window scale option absent |
@@ -168,6 +170,8 @@ Purpose by feature: `hs_outcome` separates real stacks from stateless scanners; 
 
 ### 4.4 Excluded features [MUST NOT]
 
+**Window is an exact multiple of the MSS (`win_is_mss_mult`, removed in FEATURE_VERSION 3).** A yes/no feature flips for any MSS change, even 1 byte: a Linux SYN (window 20 x MSS) clamped by a middlebox moved 0.133 in the embedding (above the assignment threshold, so flagged) whatever the new MSS; with only this feature held constant it moved 0.001 to 0.019. The continuous `win_per_mss_log` carries the same information smoothly. Binary features of exact relations are brittle under small path changes.
+
 **Source port (removed in FEATURE_VERSION 2).** The bucketed source port was in A2 until version 1. On CIC Monday it separated *hosts*, not versions: every CIC Windows version uses Windows' default dynamic range (49152 to 65535) and every Ubuntu Linux's (32768 to 60999), while one Windows 7 host was configured to 1024 to 32767 and the bucket boundary at 61000 split Windows' default range at random (Windows 8.1: 78% / 22%). Under leave-one-host-out such host-specific values create clusters only that host names, so A1+A2 lost exactly those shares of coverage (Windows 7: 0.68, Windows 8.1: 0.22). NAT also rewrites ports. Recorded as an ablation (v1 vs v2 results).
 
 
@@ -183,6 +187,7 @@ IP addresses, raw ports, **source port ranges** (removed in `FEATURE_VERSION` 2,
 | Validation (tuning, stopping) | ToN_IoT or a few CIC-IDS2017 hosts set aside | never used for final numbers |
 | Test | CIC-IDS2017, leave-one-host-out | untouched until final evaluation |
 | Cross-network test | ToN_IoT (if not used for validation) | |
+| Labeled, naming and test (being extended) | CIC-IDS2017 plus lab VMs and further testbeds; labels by quality tier, see `docs/data_collection_plan.md` | never train the encoder on them; report per dataset and tier |
 | Reference (clustering, unlabeled) | MAWI sample + honeypot captures set aside for evaluation (`data/test/honeypot/`, currently `http-hp-20260928-23`) | honeypot captures used here are never used to train the encoder |
 
 - **Never train the encoder on evaluation data**, labeled or not. Leakage would make leave-one-host-out results optimistic.
@@ -231,13 +236,13 @@ After deduplication, unique tuples are grouped by family = (option layout, TTL b
 
 ```
 option tokens [12] ─ Embedding(12×16) ─ GRU(16→32), state after last real token ─┐
-categoricals [4]   ─ lookups: shift 16×4, ttl 5×4, hs 4×3, ipid 5×3 ─────────────┼─ concat (69)
-numerics [23]      ───────────────────────────────────────────────────────────────┘
-concat ─ Linear 69→128 ─ ReLU ─ Linear 128→128 ─ ReLU ─ Linear 128→32 ─ L2 normalize = embedding
+categoricals [4]   ─ lookups: shift 16×4, ttl 5×4, hs 4×3, ipid 5×3 ─────────────┼─ concat (68)
+numerics [22]      ───────────────────────────────────────────────────────────────┘
+concat ─ Linear 68→128 ─ ReLU ─ Linear 128→128 ─ ReLU ─ Linear 128→32 ─ L2 normalize = embedding
 training only: embedding ─ Linear 32→64 ─ ReLU ─ Linear 64→32 ─ L2 normalize ─ NT-Xent
 ```
 
-34,703 encoder parameters (FEATURE_VERSION 2).
+34,575 encoder parameters (FEATURE_VERSION 3).
 
 Choices and rationale:
 
@@ -277,17 +282,18 @@ Applied independently to each view. Only properties set by the path, NAT or tuni
 | # | Augmentation | Prob. | What and why |
 |---|---|---|---|
 | 1 | TTL | 0.8 | new TTL 0 to 30 hops below the bucket top, staying in the same bucket; ACK TTL shifted by the same amount. Hop count is path, initial TTL is stack; equal shift keeps `ttl_change` = 0 for honest stacks |
-| 2a | MSS clamp, host tunnel | 0.2 | smaller MSS from common tunnel values; window recomputed if it follows "largest MSS multiple ≤ 65535" or "N × MSS"; ACK window scaled by the same factor (the host itself has a smaller MTU) |
-| 2b | MSS clamp, middlebox | 0.2 | smaller MSS only; window and ACK window unchanged (a router rewrites the MSS option of passing SYNs, e.g. iptables TCPMSS). Added in model v3: without it the encoder flagged every clamped Linux connection (window 20 × MSS no longer matching), see 9.4.3 |
+| 2a | MSS clamp, host tunnel | 0.4 | smaller MSS from common tunnel values; window recomputed if it follows "largest MSS multiple ≤ 65535" or "N × MSS"; ACK window scaled by the same factor (the host itself has a smaller MTU) |
+| 2b | MSS clamp, middlebox (**retired**) | 0 | smaller MSS only; window and ACK window unchanged (a router rewrites the MSS option of passing SYNs, e.g. iptables TCPMSS). Tried in model v3 (2a and 2b at 0.2 each): it only halved the shift caused by `win_is_mss_mult`; once that feature was removed it made no measurable difference, so the current models use 2a alone at 0.4 |
 | 3 | IP ID rewrite | 0.1 | some NATs and scrubbers rewrite IP IDs |
 | 5 | Strip unusual option | 0.02 | some middleboxes strip TFO, MPTCP or unknown options |
-| 6 | ECN bleach | 0.02 | some middleboxes clear ECE/CWR |
+| 6 | ECN bleach | 0.02 (0.1 with `--middlebox-quirks`) | some middleboxes clear ECE/CWR |
+| 7 | middlebox quirks (`--middlebox-quirks`, model v5, **not adopted**) | DF cleared 0.05, IP ID zeroed 0.05, ECN set 0.1 | the header changes p0f treats as middlebox effects (only a fuzzy match, not a different stack: p0f fp_tcp.c, mirrored in Telltale's f0p `quirks_fit`) |
 
 **Never augmented [MUST]:** option layout (except #5), shift count, TTL bucket, DF, timestamp quirks, crafted-packet tells, handshake outcome. Augmenting these would teach the model to ignore them.
 
 ### 8.3 Feature-set models
 
-One dedicated model per feature set: `--features A1`, `A1+A2`, `A1+B`, `A1+A2+B`. Unused groups are always hidden, deduplication follows the active set, `meta.json` records the set, and `embed` refuses a mismatched set. (`--features masked` trains one model with random group hiding; not used in the main experiments.)
+One dedicated model per feature set: `--features A1`, `A1+A2`, `A1+B`, `A1+A2+B` (implemented; deduplication on the active groups). Side experiment on v4: same conclusions as the shared masked model, dedicated B models more tolerant of tunnel MSS clamping (0.91 vs 0.76-0.84). Unused groups are always hidden, deduplication follows the active set, `meta.json` records the set, and `embed` refuses a mismatched set. (`--features masked` trains one model with random group hiding; not used in the main experiments.)
 
 ### 8.4 Monitors
 
@@ -318,7 +324,7 @@ Why HDBSCAN: no fixed number of clusters, low-density points become noise (novel
 
 ### 9.2 Assignment
 
-A connection joins the cluster of its **nearest cluster member** m if its distance to m is at most `scale` × max(core distance of m, ε) (`--main-scale` = 1); otherwise it is **novel**. This keeps the graph view of HDBSCAN (a point belongs where it is inside the dense neighbourhood of a member) and handles elongated clusters, e.g. scanners sweeping the window field, whose centroid lies in empty space. (Until this change: nearest centroid within the 95th percentile of member distances.) The cluster's name gives the prediction: a label, `mixed`, or `unnamed` (grouped with known but unlabeled traffic). The novel pool is clustered again with HDBSCAN to check whether unseen stacks form coherent new groups.
+A connection joins the cluster of its **nearest cluster member** m if its distance to m is at most `scale` × max(core distance of m, ε) (`--main-scale` = 1); otherwise it is **novel**. Flagged connections (novel or unnamed) also get a **closest known OS hint**: the family of the nearest member of a lab-named cluster, its distance, and the fields that differ (`--hint-max` 0.9, about the distance between OS families). The hint never changes the verdict and is scored separately (share of flagged connections hinted, share of hints naming the true family; `hints_*.csv`). This keeps the graph view of HDBSCAN (a point belongs where it is inside the dense neighbourhood of a member) and handles elongated clusters, e.g. scanners sweeping the window field, whose centroid lies in empty space. (Until this change: nearest centroid within the 95th percentile of member distances.) The cluster's name gives the prediction: a label, `mixed`, or `unnamed` (grouped with known but unlabeled traffic). The novel pool is clustered again with HDBSCAN to check whether unseen stacks form coherent new groups.
 
 ### 9.3 Protocol
 
@@ -456,7 +462,9 @@ Same protocol as 9.3: reference clusters fixed, named per fold by the 11 trainin
 | Group C (RTO) | removed | see first row |
 | A1 / A2 split | adopted | A1 = JA4T information, isolates method value from feature value |
 | Family cap | adopted as implementation choice, not evaluated | section 6.2 |
-| Middlebox MSS clamping augmentation (8.2 #2b) | adopted (model v3) | distortion experiment: middlebox clamping flagged all Linux connections under tunnel-only augmentation |
+| Middlebox MSS clamping augmentation (8.2 #2b) | tried (v3), retired | the failure came from a brittle feature, not missing training; fixed in the features (4.4) |
+| `win_is_mss_mult` (A1) | removed (FEATURE_VERSION 3) | flipped for any MSS change; continuous window/MSS ratio kept (4.4) |
+| p0f-style middlebox augmentations (8.2 #7) | tried (v5), not adopted | ECN tolerance gained for Linux, but SYN-only spoof wrong labels rose (A1+B 0.02 -> 0.24) and IP ID rewriting broke A1+A2+B: zeroing IP IDs weakened the SYN->ACK IP ID signal |
 | Scan behaviour naming clusters | demoted to an attribute (scan share) | named real OS stacks "scanner" (9.4.2) |
 | Source port bucket (A2) | removed (FEATURE_VERSION 2) | separated hosts, not versions; host configuration and NAT (4.4) |
 | Centroid + radius assignment | replaced by nearest member within core distance | radius ignores HDBSCAN's density graph and fails on elongated clusters (9.2) |

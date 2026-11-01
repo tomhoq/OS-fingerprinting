@@ -94,7 +94,7 @@ def main():
     # clustering settings identical to evaluate.py defaults
     a.min_cluster_size, a.min_samples, a.epsilon, a.epsilon_pct, a.epsilon_sample = 15, 5, "auto", 95, 3000
     a.max_repeat, a.max_block, a.purity, a.main_scale = 25, 4000, 0.9, 1.0
-    a.ref_min_dst, a.ref_min_sources, a.ref_min_labeled = 100, 3, 0.5
+    a.ref_min_dst, a.ref_min_sources, a.ref_min_labeled, a.hint_max = 100, 3, 0.5, 0.9
 
     model, meta, allowed = ev.load_model(a.model, a.test)
     fsets = a.features or allowed
@@ -129,16 +129,21 @@ def main():
 
     rows = []                                                   # one per (scenario, method, fs, host)
 
-    def record(method, fs, g, preds):
+    def record(method, fs, g, preds, hints=None):
         name, group, strength, h = dmeta[g]
         target = strength if group == "spoof" else None
         seen = any(fam_of[x] == fam_of[h] for x in hosts if x != h)
         c = Counter()
         for p, n in preds:
             c[outcome(p, fam_of[h], seen, target)] += n
+        hc = Counter()
+        for hf, n in (hints or []):                          # closest-known-OS hints for flagged connections
+            hc["hint_true" if hf == fam_of[h] else "hint_target" if target and hf == target
+               else "hint_other" if hf else "hint_none"] += n
         rows.append({"scenario": name, "group": group, "strength": strength, "method": method, "features": fs,
                      "host": h, "family": fam_of[h], "seen": seen, "n": sum(c.values()),
-                     **{k: c.get(k, 0) for k in ("correct", "fooled", "target", "flagged", "mixed")}})
+                     **{k: c.get(k, 0) for k in ("correct", "fooled", "target", "flagged", "mixed")},
+                     **{k: hc.get(k, 0) for k in ("hint_true", "hint_target", "hint_other", "hint_none")}})
 
     groups_of = defaultdict(list)                               # held-out host -> its distorted groups
     for g, (_, _, _, h) in dmeta.items():
@@ -190,7 +195,10 @@ def main():
                 names, _ = ev.name_clusters(kcl, n_cl, train, a.purity)
                 names = ev.apply_reference_names(names, ref_info)
                 for g in groups_of[h]:
-                    record(m, fs, g, [(names["family"][kcl[k]] if kcl[k] >= 0 else ev.NOVEL, n) for k, n in drows[g]])
+                    flagged = [(k, n) for k, n in drows[g] if kcl[k] < 0 or names["family"][kcl[k]] == ev.UNNAMED]
+                    near = ev.closest_known(space, [k for k, _ in flagged], ref_cluster, names, a.hint_max)
+                    record(m, fs, g, [(names["family"][kcl[k]] if kcl[k] >= 0 else ev.NOVEL, n) for k, n in drows[g]],
+                           [(near[k][0] if near[k] else None, n) for k, n in flagged])
             print(f"[{fs}] {m}: epsilon {space.eps:.4f}, {n_cl} clusters", flush=True)
         if "exact" in a.methods and fs == "A1":
             ref_strings = {ev.ja4t(table.reps[k]) for k in ref_keys}

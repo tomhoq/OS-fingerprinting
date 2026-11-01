@@ -27,11 +27,19 @@ $route = Get-NetRoute -DestinationPrefix '0.0.0.0/0' | Sort-Object RouteMetric |
 if (-not $route) { throw 'No default route.' }
 $adapter = Get-NetAdapter -InterfaceIndex $route.InterfaceIndex
 
+# IPv4 only: IPv6 is off for the capture and restored afterwards (window and MSS differ on IPv6)
+$v6Was = (Get-NetAdapterBinding -Name $adapter.Name -ComponentID ms_tcpip6).Enabled
+function Restore-IPv6 { if ($v6Was) { Enable-NetAdapterBinding -Name $adapter.Name -ComponentID ms_tcpip6 } }
+Disable-NetAdapterBinding -Name $adapter.Name -ComponentID ms_tcpip6
+Start-Sleep -Seconds 5
+try { Invoke-WebRequest -Uri 'https://www.google.com/' -UseBasicParsing -TimeoutSec 15 | Out-Null }
+catch { Restore-IPv6; throw 'No connectivity over IPv4: stopping.' }
+
 pktmon stop 2>$null | Out-Null
 pktmon filter remove | Out-Null
 pktmon filter add tcp-only -t TCP | Out-Null
 pktmon start --capture --comp nics --pkt-size 128 --file-name $etl --file-size 4096 | Out-Null
-if ($LASTEXITCODE -ne 0) { throw 'pktmon start failed.' }
+if ($LASTEXITCODE -ne 0) { Restore-IPv6; throw 'pktmon start failed.' }
 $started = (Get-Date).ToUniversalTime().ToString('s') + 'Z'
 
 $browserPath = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
@@ -76,6 +84,7 @@ try {
 finally {
     pktmon stop | Out-Null
     pktmon filter remove | Out-Null
+    Restore-IPv6
 }
 pktmon etl2pcap $etl --out (Join-Path $out 'capture.pcapng') | Out-Null
 Remove-Item $profileDir -Recurse -Force -ErrorAction SilentlyContinue
@@ -87,12 +96,12 @@ $tcp = Get-NetTCPSetting -SettingName Internet -ErrorAction SilentlyContinue
 @{
     instance_id = $InstanceId; family = 'windows'; version = $VersionLabel
     os_pretty = "$($os.Caption) build $($os.BuildNumber)"; kernel = $os.Version; machine = $cs.Model
-    virtualization = $(if ($cs.HypervisorPresent -and $cs.Model -match 'Virtual|VMware|KVM|HVM') { $cs.Model } else { 'none or unknown' })
+    virtualization = $(if ($cs.HypervisorPresent -and $cs.Model -match 'Virtual|VMware|KVM|HVM|OpenStack') { $cs.Model } else { 'none or unknown' })
     interface = $adapter.Name; mtu = (Get-NetIPInterface -InterfaceIndex $route.InterfaceIndex -AddressFamily IPv4).NlMtu
     addresses = @((Get-NetIPAddress -InterfaceIndex $route.InterfaceIndex).IPAddress | ForEach-Object { ($_ -split '%')[0] })
-    browser = $browserPath; rounds = $Rounds; started = $started; finished = (Get-Date).ToUniversalTime().ToString('s') + 'Z'
+    browser = $browserPath; ip_version = 'ipv4 only'; rounds = $Rounds; started = $started; finished = (Get-Date).ToUniversalTime().ToString('s') + 'Z'
     settings = @{ DefaultTTL = $ttl; AutoTuningLevel = "$($tcp.AutoTuningLevelLocal)"; Timestamps = "$($tcp.Timestamps)"
-                  EcnCapability = "$($tcp.EcnCapability)"; WindowScaling = "$($tcp.ScalingHeuristics)" }
+                  EcnCapability = "$($tcp.EcnCapability)"; ScalingHeuristics = "$($tcp.ScalingHeuristics)" }
 } | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $out 'manifest.json') -Encoding ascii
 Remove-Item $etl -ErrorAction SilentlyContinue
 Write-Host "done: $out   (check the SYN count with scripts/ingest_lab.py; aim for at least 2000)"

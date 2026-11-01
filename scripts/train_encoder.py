@@ -69,7 +69,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-FEATURE_VERSION = 2
+FEATURE_VERSION = 3
 
 # ---------------------------------------------------------------- vocabularies
 OPT_VOCAB = ["PAD", "EMPTY", "MSS", "NOP", "WS", "SOK", "TS", "EOL", "SACK", "TFO", "MPTCP", "OTHER"]
@@ -92,7 +92,7 @@ CAT_INDEX = {n: i for i, (n, _, _, _) in enumerate(CAT_SPECS)}
 # numeric features: (name, group)
 NUM_SPECS = [
     # A1
-    ("win_norm", "A1"), ("win_per_mss_log", "A1"), ("win_is_mss_mult", "A1"),
+    ("win_norm", "A1"), ("win_per_mss_log", "A1"),     # win_is_mss_mult removed in FEATURE_VERSION 3 (brittle)
     ("mss_log", "A1"), ("mss_absent", "A1"),
     # A2
     ("df", "A2"), ("ipid_zero", "A2"), ("ecn_setup", "A2"), ("ts_val_zero", "A2"),
@@ -160,7 +160,6 @@ def featurize(rec, use_a2=True, use_b=True):
     nums[NUM_INDEX["win_norm"]] = win / 65535.0
     if mss:
         nums[NUM_INDEX["win_per_mss_log"]] = math.log2(1.0 + win / mss) / 7.0
-        nums[NUM_INDEX["win_is_mss_mult"]] = 1.0 if win > 0 and win % mss == 0 else 0.0
         nums[NUM_INDEX["mss_log"]] = math.log(mss) / math.log(65535.0)
     else:
         nums[NUM_INDEX["mss_absent"]] = 1.0
@@ -212,9 +211,9 @@ def featurize(rec, use_a2=True, use_b=True):
     return opt_ids, opt_len, cats, nums
 
 
-def feature_key(rec):
-    """Exact feature tuple (all groups on), used for deduplication."""
-    o, l, c, n = featurize(rec)
+def feature_key(rec, use_a2=True, use_b=True):
+    """Exact feature tuple of the active groups, used for deduplication (SPEC 6.1)."""
+    o, l, c, n = featurize(rec, use_a2, use_b)
     return (tuple(o), l, tuple(c), tuple(round(x, 6) for x in n))
 
 
@@ -292,6 +291,18 @@ def augment(rec, rng, p):
     if rng.random() < p["ecn_bleach"]:
         syn["ece"] = syn["cwr"] = False
 
+    # 6. optional (--middlebox-quirks): the header changes p0f treats as middlebox effects, i.e. only a fuzzy
+    #    match and not a different stack (p0f fp_tcp.c; mirrored in Telltale's f0p quirks_fit): DF cleared
+    #    (its non-zero-ID quirk goes with it), IP ID zeroed, ECN set on the SYN
+    if rng.random() < p.get("df_clear", 0.0):
+        syn["df"] = False
+    if syn.get("ipid") is not None and rng.random() < p.get("ipid_zero", 0.0):
+        syn["ipid"] = 0
+        if hs and hs.get("ack_ipid") is not None:
+            hs["ack_ipid"] = 0
+    if rng.random() < p.get("ecn_set", 0.0):
+        syn["ece"] = syn["cwr"] = True
+
     return r
 
 
@@ -345,11 +356,11 @@ def load_jsonl(path):
         return [json.loads(line) for line in f if line.strip()]
 
 
-def dedup(records, extra_key=None):
+def dedup(records, extra_key=None, use_a2=True, use_b=True):
     """Keep one record per exact feature tuple (optionally per tuple+extra), with counts."""
     seen = {}
     for r in records:
-        k = feature_key(r)
+        k = feature_key(r, use_a2, use_b)
         if extra_key:
             k = (k, extra_key(r))
         if k in seen:
@@ -437,8 +448,11 @@ def cmd_train(args):
     np.random.seed(args.seed)
     os.makedirs(args.out, exist_ok=True)
 
+    # masked: one model, A2 and B hidden at random per view (any feature set at embed time);
+    # a named feature set: a dedicated model, unused groups always hidden, dedup on the active groups (SPEC 8.3)
+    fixed = None if args.features == "masked" else MASK_CONFIGS[args.features]
     raw = load_jsonl(args.train)
-    uniq, counts = dedup(raw)
+    uniq, counts = dedup(raw, use_a2=fixed[0] if fixed else True, use_b=fixed[1] if fixed else True)
     print(f"train: {len(raw)} connections -> {len(uniq)} unique feature tuples")
     if args.cap_per_family:
         uniq, counts = cap_families(uniq, counts, args.cap_per_family, rng)
@@ -451,7 +465,11 @@ def cmd_train(args):
         eval_recs, eval_counts = dedup(ev, extra_key=lambda r: (r.get("host"), r.get("label")))
         print(f"eval:  {len(ev)} labeled connections -> {len(eval_recs)} unique (tuple, host, label)")
 
-    aug_p = {"ttl": 0.8, "mss": 0.2, "mss_mbox": 0.2, "ipid": 0.1, "strip_opt": 0.02, "ecn_bleach": 0.02}
+    # "mss_mbox" (middlebox clamping) was tried in model v3 and retired: once win_is_mss_mult was removed it made
+    # no measurable difference (SPEC 8.2 #2b); augment() still supports it.
+    aug_p = {"ttl": 0.8, "mss": 0.4, "ipid": 0.1, "strip_opt": 0.02, "ecn_bleach": 0.02}
+    if args.middlebox_quirks:
+        aug_p.update({"df_clear": 0.05, "ipid_zero": 0.05, "ecn_set": 0.1, "ecn_bleach": 0.1})
     model, head = Encoder(args.dim), ProjectionHead(args.dim)
     opt = torch.optim.AdamW(list(model.parameters()) + list(head.parameters()), lr=args.lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.steps)
@@ -459,8 +477,11 @@ def cmd_train(args):
     print(f"encoder parameters: {sum(p.numel() for p in model.parameters()):,}, batch size {bs}")
 
     def view(r):
-        a2 = rng.random() >= args.mask_a2
-        b = rng.random() >= args.mask_b
+        if fixed:
+            a2, b = fixed
+        else:
+            a2 = rng.random() >= args.mask_a2
+            b = rng.random() >= args.mask_b
         return featurize(augment(r, rng, aug_p), a2, b)
 
     order, pos = list(range(len(uniq))), len(uniq)
@@ -480,7 +501,7 @@ def cmd_train(args):
         sched.step()
 
         if step % args.eval_every == 0 or step == args.steps:
-            E = embed_records(model, uniq)
+            E = embed_records(model, uniq, *(fixed or (True, True)))
             spread = float(E.std(axis=0).mean())                       # collapse check
             msg = f"step {step:5d}  loss {loss.item():.3f}  emb-std {spread:.3f}  ({time.time() - t0:.0f}s)"
             if eval_recs is not None:
@@ -502,7 +523,7 @@ def cmd_train(args):
     # test vectors for the Rust port: inputs + expected embeddings, all mask configs
     vec = []
     for r in uniq[:20]:
-        for name, (a2, b) in MASK_CONFIGS.items():
+        for name, (a2, b) in ({args.features: fixed}.items() if fixed else MASK_CONFIGS.items()):
             o, l, c, n = featurize(r, a2, b)
             e = embed_records(model, [r], a2, b)[0]
             vec.append({"conn_id": r.get("conn_id"), "mask": name, "opt_ids": o, "opt_len": l,
@@ -513,7 +534,7 @@ def cmd_train(args):
     # ONNX export (encoder only) for the Rust adapter (`ort` crate)
     try:
         model.eval()
-        dummy = collate([featurize(uniq[0])] * 2)
+        dummy = collate([featurize(uniq[0], *(fixed or (True, True)))] * 2)
         torch.onnx.export(
             model, dummy, os.path.join(args.out, "encoder.onnx"),
             input_names=["opt_ids", "opt_len", "cats", "nums"], output_names=["embedding"],
@@ -559,6 +580,11 @@ def main():
     t.add_argument("--dim", type=int, default=32)
     t.add_argument("--mask-a2", type=float, default=0.3, help="prob. of hiding group A2 in a view")
     t.add_argument("--mask-b", type=float, default=0.3, help="prob. of hiding group B in a view")
+    t.add_argument("--middlebox-quirks", action="store_true",
+                   help="also augment DF cleared, IP ID zeroed, ECN set/cleared (p0f's middlebox effects)")
+    t.add_argument("--features", default="masked", choices=["masked"] + list(MASK_CONFIGS),
+                   help="masked = one model for all feature sets (random group hiding); otherwise a dedicated model "
+                        "with the unused groups always hidden")
     t.add_argument("--cap-per-family", type=int, default=3200,
                    help="max unique tuples per (option layout, TTL bucket) family; 0 = no cap")
     t.add_argument("--eval-every", type=int, default=250)

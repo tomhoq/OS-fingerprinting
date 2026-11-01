@@ -19,9 +19,22 @@ IFACE=$(ip route show default | awk '/default/ {print $5; exit}')
 HOSTS=$(grep -v '^#' "$HERE/urls.txt")
 LOG="$OUT/tool_log.tsv"; printf 'time\ttool\ttarget\n' > "$LOG"
 
-tcpdump -i "$IFACE" -n -s 128 -U -w "$OUT/capture.pcap" tcp 2>"$OUT/tcpdump.log" &
+# IPv4 only: IPv6 is off for the capture and restored afterwards (window and MSS differ on IPv6)
+V6_ALL=$(sysctl -n net.ipv6.conf.all.disable_ipv6 2>/dev/null || echo 1)
+V6_DEFAULT=$(sysctl -n net.ipv6.conf.default.disable_ipv6 2>/dev/null || echo 1)
+restore_ipv6() {
+    sysctl -qw net.ipv6.conf.all.disable_ipv6="$V6_ALL" net.ipv6.conf.default.disable_ipv6="$V6_DEFAULT" 2>/dev/null
+}
+trap restore_ipv6 EXIT
+sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1 2>/dev/null
+sleep 3
+curl -sS -m 15 -o /dev/null https://www.google.com/ || { echo "no connectivity over IPv4: stopping"; exit 1; }
+
+KEEP_ROOT=""                               # Fedora's tcpdump would drop to this user and fail to write the file
+id tcpdump >/dev/null 2>&1 && KEEP_ROOT="-Z root"
+tcpdump $KEEP_ROOT -i "$IFACE" -n -s 128 -U -w "$OUT/capture.pcap" ip and tcp 2>"$OUT/tcpdump.log" &
 TCPDUMP=$!
-trap 'kill $TCPDUMP 2>/dev/null' EXIT
+trap 'kill $TCPDUMP 2>/dev/null; restore_ipv6' EXIT
 sleep 2
 kill -0 $TCPDUMP 2>/dev/null || { echo "tcpdump failed:"; cat "$OUT/tcpdump.log"; exit 1; }
 STARTED=$(date -u +%FT%TZ)
@@ -60,7 +73,7 @@ for round in $(seq 1 "$ROUNDS"); do
     fi
 done
 sleep 15                                   # let closing handshakes and late replies arrive
-kill $TCPDUMP 2>/dev/null; wait $TCPDUMP 2>/dev/null; trap - EXIT
+kill $TCPDUMP 2>/dev/null; wait $TCPDUMP 2>/dev/null; trap - EXIT; restore_ipv6
 rm -rf "$PROFILE"
 
 . /etc/os-release 2>/dev/null
@@ -71,10 +84,10 @@ for k in net.ipv4.ip_default_ttl net.ipv4.tcp_timestamps net.ipv4.tcp_sack net.i
 done
 cat > "$OUT/manifest.json" <<EOF
 {"instance_id": "$ID", "family": "linux", "version": "$VERSION", "os_pretty": "${PRETTY_NAME:-unknown}",
- "kernel": "$(uname -r)", "machine": "$(uname -m)",
+ "kernel": "$(uname -r)", "machine": "$(uname -m)", "memory_kb": $(awk '/MemTotal/ {print $2}' /proc/meminfo),
  "virtualization": "$(systemd-detect-virt 2>/dev/null || echo unknown)",
  "interface": "$IFACE", "mtu": $(cat /sys/class/net/"$IFACE"/mtu), "addresses": [$ADDRS],
- "browser": "$BROWSER", "rounds": $ROUNDS, "started": "$STARTED", "finished": "$(date -u +%FT%TZ)",
+ "browser": "$BROWSER", "ip_version": "ipv4 only", "rounds": $ROUNDS, "started": "$STARTED", "finished": "$(date -u +%FT%TZ)",
  "settings": {${SYSCTL%, }}}
 EOF
 chown -R "$USER_NAME" "$OUT"

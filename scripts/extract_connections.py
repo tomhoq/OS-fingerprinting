@@ -10,7 +10,10 @@ the client's SYN and its handshake reply (ACK / RST / nothing).
         --labels data/test/cic-ids2017/labels.csv --only-labeled
 
 --labels: CSV with columns ip,label (header optional). Connections whose
-client IP is in the file get "label"; "host" is always the client IP.
+client IP is in the file get "label"; "host" is the client IP.
+--labels-mac: CSV with columns mac,label,host, for captures where devices are
+known by MAC (e.g. DHCP addresses change): label and host follow the source MAC
+of the SYN, and the record also gets "mac". Ethernet captures only.
 
 Streams the capture (constant memory apart from open handshakes), so large
 files like the CIC-IDS2017 days work. It is a reference for the Rust port:
@@ -98,9 +101,10 @@ def ip_fields(ip):
 
 
 class Extractor:
-    def __init__(self, out, timeout, labels, only_labeled, syn_only=False):
+    def __init__(self, out, timeout, labels, only_labeled, syn_only=False, mac_labels=None):
         self.out, self.timeout, self.syn_only = out, timeout, syn_only
         self.labels, self.only_labeled = labels, only_labeled
+        self.mac_labels = mac_labels or {}               # mac hex -> (label, host)
         self.pending = {}                                # (cip, cport, sip, sport) -> state
         self.n_emitted = self.n_packets = 0
         self.last_sweep = 0.0
@@ -108,14 +112,18 @@ class Extractor:
     # -------------------------------------------------------------- output
     def emit(self, st):
         cip = st["key"][0]
-        label = self.labels.get(cip)
+        label, host = self.labels.get(cip), cip
+        if self.mac_labels and st.get("mac") in self.mac_labels:
+            label, host = self.mac_labels[st["mac"]]
         if self.only_labeled and label is None:
             return
         rec = {"conn_id": f"{cip}:{st['key'][1]}->{st['key'][2]}:{st['key'][3]}@{st['ts']:.6f}",
-               "host": cip, "ts": st["ts"], "dst": st["key"][2], "dport": st["key"][3], "isn": st["isn"],
+               "host": host, "ts": st["ts"], "dst": st["key"][2], "dport": st["key"][3], "isn": st["isn"],
                "syn": st["syn"], "hs": st["hs"]}
         if label is not None:
             rec["label"] = label
+        if self.mac_labels and st.get("mac"):
+            rec["mac"] = st["mac"]
         self.out.write(json.dumps(rec) + "\n")
         self.n_emitted += 1
 
@@ -132,7 +140,7 @@ class Extractor:
             self.finish(key)
 
     # -------------------------------------------------------------- packets
-    def packet(self, ts, ip):
+    def packet(self, ts, ip, src_mac=None):
         tcp = ip.data
         if not isinstance(tcp, dpkt.tcp.TCP):
             return
@@ -166,7 +174,7 @@ class Extractor:
                    "reserved_bits": bool((tcp._off_flags >> 8) & 0x0F),   # 3 reserved bits + NS
                    "payload_len": len(tcp.data), "isn_eq_dst": isn_eq_dst, "sport": tcp.sport}
             self.pending[fwd] = {"key": fwd, "ts": ts, "isn": tcp.seq, "syn": syn, "hs": None,
-                                 "synack": False, "server_ws": False}
+                                 "synack": False, "server_ws": False, "mac": src_mac}
             return
 
         # 2. server SYN-ACK: remember whether the server offered window scaling
@@ -248,12 +256,22 @@ def load_labels(path):
     return labels
 
 
+def load_mac_labels(path):
+    """CSV with a header containing mac, label and host columns (other columns ignored)."""
+    if not path:
+        return {}
+    with open(path, newline="") as f:
+        return {r["mac"].replace(":", "").strip().lower(): (r["label"].strip(), r["host"].strip())
+                for r in csv.DictReader(f) if r["mac"].strip() and r["label"].strip()}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("pcaps", nargs="+")
     ap.add_argument("-o", "--output", required=True)
     ap.add_argument("--timeout", type=float, default=10.0, help="seconds to wait for the handshake reply")
     ap.add_argument("--labels", help="CSV ip,label")
+    ap.add_argument("--labels-mac", help="CSV mac,label,host: label by the SYN's source MAC (Ethernet captures)")
     ap.add_argument("--only-labeled", action="store_true")
     ap.add_argument("--syn-only", action="store_true",
                     help="input was pre-filtered to SYN/RST packets: emit hs=null (group B unknown)")
@@ -262,14 +280,14 @@ def main():
     a = ap.parse_args()
 
     with open(a.output, "w") as out:
-        ex = Extractor(out, a.timeout, load_labels(a.labels), a.only_labeled, a.syn_only)
+        ex = Extractor(out, a.timeout, load_labels(a.labels), a.only_labeled, a.syn_only, load_mac_labels(a.labels_mac))
         frames, t0 = 0, time.time()
         for path in a.pcaps:                             # files should be in time order
             for ts, buf, lt in read_frames(path):
                 frames += 1
                 ip = ip_layer(buf, lt)
                 if ip is not None:
-                    ex.packet(ts, ip)
+                    ex.packet(ts, ip, buf[6:12].hex() if lt == dpkt.pcap.DLT_EN10MB else None)
                 if a.progress and frames % a.progress == 0:
                     rate = frames / (time.time() - t0)
                     print(f"  {frames:,} frames, {ex.n_emitted:,} records, {rate:,.0f} frames/s",

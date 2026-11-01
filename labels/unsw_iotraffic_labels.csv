@@ -1,0 +1,8 @@
+mac,label,host,device,tier,os_basis,source
+00:17:88:2b:9a:25,linux/unspecified,unsw-philips-hue,Philips Hue bridge,C,Bridge 2.0 GPL sources and OpenWrt reports; bridge generation in this dataset not stated,https://github.com/rettichschnidi/bsb002-legal-sources
+b4:75:0e:ec:e5:a9,linux/unspecified,unsw-belkin-camera,Belkin Camera,C-indirect,PerCom 2019 paper reports OpenWrt on WeMo NetCam HD (search excerpt); this device assumed to be a NetCam,https://sig-iss.work/percomworkshops2019/papers/p894-liu.pdf
+e0:76:d0:3f:00:ae,device/august-door-bell,unsw-august-door-bell,August Doorbell,D,no OS documentation found,
+7c:70:bc:5d:5e:dc,device/canary-camera,unsw-canary-camera,Canary Camera,D,iFixit teardown names no OS,https://www.ifixit.com/Teardown/Canary+%28Home+Internet+Camera%29+Teardown/63571
+88:4a:ea:31:66:9d,device/ring-door-bell,unsw-ring-door-bell,Ring Doorbell,D,no source for the doorbell; Linux documented only for Ring Alarm,https://medium.com/tenable-techblog/inside-amazons-ring-alarm-system-9731bc519974
+28:c2:dd:ff:a5:2d,device/hello-barbie,unsw-hello-barbie,Hello Barbie,D,no OS documentation found,
+70:88:6b:10:0f:c6,device/awair-air-quality,unsw-awair-air-quality,Awair Air Quality,D,not looked up,

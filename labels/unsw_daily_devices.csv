@@ -1,0 +1,32 @@
+mac,label,host,device,tier,os_basis,source
+d0:52:a8:00:67:5e,device/smartthings,unsw-smartthings,Smart Things,D,no OS documentation found,
+44:65:0d:56:cc:d3,linux/fire-os,unsw-amazon-echo,Amazon Echo,C-indirect,Echo line documented as Fire OS (Android-based); no statement for the 2016 model found,https://en.wikipedia.org/wiki/Amazon_Echo
+70:ee:50:18:34:43,linux/unspecified,unsw-netatmo-welcome,Netatmo Welcome,C-indirect,vendor's component list for its outdoor cameras names Linux; Welcome itself not stated; advisory reports U-Boot on Welcome,https://assets.legrand.com/webf/cybersecurity/LCA-2019-001.pdf
+f4:f2:6d:93:51:f1,linux/unspecified,unsw-tplink-camera,TP-Link Day Night Cloud camera,C-indirect,TP-Link publishes GPL code for the NC series; exact UNSW model unconfirmed,https://www.tp-link.com/us/support/download/nc200/
+00:16:6c:ab:6b:88,device/samsung-smartcam,unsw-samsung-smartcam,Samsung SmartCam,D,root via PHP scripts reported but no source names the OS,https://www.helpnetsecurity.com/2017/01/18/samsung-smartcam-can-be-easily-hijacked/
+30:8c:fb:2f:e4:b2,linux/unspecified,unsw-dropcam,Dropcam,C,kernel string Linux 2.6.38.8 on Ambarella A5s reported from the device,https://blog.includesecurity.com/2014/04/reversing-the-dropcam-part-2-rooting-your-dropcam/
+00:62:6e:51:27:2e,device/insteon-camera-wired,unsw-insteon-camera-wired,Insteon Camera,D,ARM Foscam rebrand per a researcher; no source names the OS,https://github.com/badnack/Insteon_2864-222
+e8:ab:fa:19:de:4f,device/insteon-camera-wifi,unsw-insteon-camera-wifi,Insteon Camera,D,ARM Foscam rebrand per a researcher; no source names the OS,https://github.com/badnack/Insteon_2864-222
+00:24:e4:11:18:a8,linux/unspecified,unsw-withings-baby-monitor,Withings Smart Baby Monitor,C,Rapid7 tested Withings WBP01 and states each tested monitor runs a Linux-based OS; UNSW's model number not given,https://www.rapid7.com/globalassets/external/docs/rapid7-faq-on-baby-monitor-disclosure.pdf
+ec:1a:59:79:f4:89,linux/unspecified,unsw-wemo-switch,Belkin Wemo switch,C,OpenWrt on the F7C027 per researchers and the OpenWrt device page; IOActive's firmware dump shows a Linux Kernel Image header,https://openwrt.org/toh/belkin/f7c027
+50:c7:bf:00:56:39,linux/unspecified,unsw-tplink-plug,TP-Link Smart plug,C-indirect,advisory on firmware 1.0.7 reports Linux 2.6.31; read from a search excerpt only,https://vulners.com/packetstorm/PACKETSTORM:139902
+74:c6:3b:29:d7:1d,device/ihome,unsw-ihome,iHome,D,not looked up,
+ec:1a:59:83:28:11,linux/unspecified,unsw-wemo-motion,Belkin Wemo motion sensor,C-indirect,Belkin lists GPL code for F5Z0340; OpenWrt documented for other WeMo models,https://www.belkin.com/support-article/?articleNum=51238
+18:b4:30:25:be:e4,device/nest-protect,unsw-nest-protect,NEST Protect smoke alarm,D,not looked up,
+70:ee:50:03:b8:ac,device/netatmo-weather,unsw-netatmo-weather,Netatmo weather station,D,not looked up,
+00:24:e4:1b:6f:96,device/withings-scale,unsw-withings-scale,Withings Smart scale,D,not looked up,
+74:6a:89:00:2e:25,device/blipcare-bp,unsw-blipcare-bp,Blipcare Blood Pressure meter,D,not looked up,
+00:24:e4:20:28:c6,device/withings-aura,unsw-withings-aura,Withings Aura smart sleep sensor,D,no OS documentation found,
+d0:73:d5:01:83:08,device/lifx-bulb,unsw-lifx-bulb,Light Bulbs LiFX Smart Bulb,D,not looked up,
+18:b7:9e:02:20:44,device/triby-speaker,unsw-triby-speaker,Triby Speaker,D,no OS documentation found,
+e0:76:d0:33:bb:85,device/pixstar-frame,unsw-pixstar-frame,PIX-STAR Photo-frame,D,no OS documentation found,
+70:5a:0f:e4:9b:c0,device/hp-printer,unsw-hp-printer,HP Printer,D,not looked up,
+08:21:ef:3b:fc:e3,linux/android,unsw-galaxy-tab,Samsung Galaxy Tab,C,device product line runs Android,
+30:8c:fb:b6:ea:45,linux/unspecified,unsw-nest-dropcam,Nest Dropcam,C,Google's Nest source site publishes Linux for nest-cam; Dropcam line reported as Linux,https://nest-open-source.googlesource.com/
+40:f3:08:ff:1e:da,linux/android,unsw-android-phone-1,Android Phone,C,named Android in the device list,https://iotanalytics.unsw.edu.au/resources/List_Of_Devices.txt
+74:2f:68:81:69:42,device/laptop,unsw-laptop,Laptop,D,device list gives no OS,https://iotanalytics.unsw.edu.au/resources/List_Of_Devices.txt
+ac:bc:32:d4:6f:2f,macos/unspecified,unsw-macbook,MacBook,C,device product line runs macOS,
+b4:ce:f6:a7:a3:c2,linux/android,unsw-android-phone-2,Android Phone,C,named Android in the device list,https://iotanalytics.unsw.edu.au/resources/List_Of_Devices.txt
+d0:a6:37:df:a1:e1,macos/ios,unsw-iphone,iPhone,C,device product line runs iOS,
+f4:5c:89:93:cc:85,macos/unspecified,unsw-macbook-or-iphone,MacBook/iPhone,C,Apple device; list does not say which of the two so version left unknown,https://iotanalytics.unsw.edu.au/resources/List_Of_Devices.txt
+14:cc:20:51:33:ea,,,TPLink Router Bridge LAN (Gateway),,gateway: excluded,

@@ -1,0 +1,107 @@
+{
+ "metrics": {
+  "family_all": {
+   "coverage_conn": 0.999842082272589,
+   "accuracy_conn": 0.9999490507518198,
+   "coverage_host": 0.9988965565279193,
+   "accuracy_host": 0.9997092854235712,
+   "hosts": 39
+  },
+  "family_without_mac": {
+   "coverage_conn": 0.9999445593823104,
+   "accuracy_conn": 0.999945908593637,
+   "coverage_host": 0.9992763580591518,
+   "accuracy_host": 0.9996564282278568,
+   "hosts": 33
+  },
+  "family_test_not_cic": {
+   "coverage_conn": 0.9998102626485192,
+   "accuracy_conn": 0.9999387827875563,
+   "coverage_host": 0.9984061372069946,
+   "accuracy_host": 0.9995800789451583,
+   "hosts": 27
+  },
+  "family_cic-ids2017": {
+   "coverage_conn": 1.0,
+   "accuracy_conn": 1.0,
+   "coverage_host": 1.0,
+   "accuracy_host": 1.0,
+   "hosts": 12
+  },
+  "family_iot-23": {
+   "coverage_conn": 1.0,
+   "accuracy_conn": 1.0,
+   "coverage_host": 1.0,
+   "accuracy_host": 1.0,
+   "hosts": 2
+  },
+  "family_lab": {
+   "coverage_conn": 0.9990086249628234,
+   "accuracy_conn": 0.9990076411630445,
+   "coverage_host": 0.9989128684250093,
+   "accuracy_host": 0.9985827664399093,
+   "hosts": 8
+  },
+  "family_unsw": {
+   "coverage_conn": 0.9998629021333407,
+   "accuracy_conn": 1.0,
+   "coverage_host": 0.9979801621875751,
+   "accuracy_host": 1.0,
+   "hosts": 17
+  },
+  "family_tier_A": {
+   "coverage_conn": 0.9997674851190477,
+   "accuracy_conn": 0.9997674310433043,
+   "coverage_host": 0.9995651473700036,
+   "accuracy_host": 0.9994331065759636,
+   "hosts": 20
+  },
+  "family_tier_C": {
+   "coverage_conn": 0.9988901367510075,
+   "accuracy_conn": 1.0,
+   "coverage_host": 0.9971385630990648,
+   "accuracy_host": 1.0,
+   "hosts": 12
+  },
+  "family_tier_C-indirect": {
+   "coverage_conn": 1.0,
+   "accuracy_conn": 1.0,
+   "coverage_host": 1.0,
+   "accuracy_host": 1.0,
+   "hosts": 7
+  },
+  "version_cic_table": {
+   "coverage_conn": 1.0,
+   "accuracy_conn": 0.6413747534714227,
+   "coverage_host": 1.0,
+   "accuracy_host": 0.6359428429687638,
+   "hosts": 11
+  }
+ },
+ "p0f_versions_table": {
+  "Windows 7 or 8": [
+   "windows/7",
+   "windows/8.1"
+  ],
+  "Windows NT kernel 5.x": [
+   "windows/xp"
+  ],
+  "Linux 3.11 and newer": [
+   "linux/ubuntu14",
+   "linux/ubuntu16"
+  ],
+  "Linux 3.1-3.10": [
+   "linux/ubuntu12"
+  ],
+  "Linux 2.6.x": []
+ },
+ "test": "data/test/merged/labeled.jsonl",
+ "tiers": [
+  "A",
+  "C",
+  "C-indirect"
+ ],
+ "rebuild": true,
+ "p0f_output": "results/final/p0f_ACind\\p0f_rebuilt.txt",
+ "dropped_retransmissions": 0
+}

@@ -247,6 +247,50 @@ traces hold none. Both servers set ECN on every SYN, and both are OVH images, so
 image isn't known yet. Evidence: `data/test/lab/raw/server2019-a/`, `data/test/lab/raw/server2022-a/`, `data/train/mawi/records/mawi_day1.jsonl`,
 `data/reference/mawi-2017/records/mawi_20170703.jsonl`, `data/test/cic-ids2017/records/cic_monday.jsonl`.
 
+**E17. Late SYN retransmissions were counted as new connections, with options macOS had dropped.** The extractor waited 10 s
+for a reply and then emitted the connection; a retry with the same 4-tuple and ISN after that started a new record, and a
+retry after a SYN-ACK the client never got did too. macOS keeps retrying for over a minute and drops WS and TS from later
+retries, so the macOS lab captures showed 353 and 506 `MSS,SOK` records that are not a real first SYN (every first SYN had
+the full options). Repeat records were 0.8% of the first 1.5 M records of the training MAWI file (86% without WS), 1.3% of
+MAWI 2017, 0.8% of CIC Monday and of the UNSW daily traces. Fixed in `extract_connections.py` (`--retrans-window`, 130 s);
+records extracted before the fix need re-extraction or the same de-duplication before final results. Evidence:
+`data/test/lab/raw/macos15-a/`, `data/test/lab/raw/macos26-a/`, `data/train/mawi/records/mawi_day1_isn.jsonl`.
+
+**E18. macOS from the CIC data doesn't describe current macOS: window scale changed, and ECN differs between versions.**
+macOS 15 and 26 on GitHub runners (Apple-silicon VMs) send 65535, 1460, scale 6, `MSS,NOP,WS,NOP,NOP,TS,SOK,EOL`, TTL 64,
+DF, IP ID 0. CIC's Mac uses scale 1 or 3, and MAWI 2017 mostly scale 5; in the first 1.5 M records of the training MAWI file the
+lab signature appears 1,739 times. ECN is set on 9% of macOS 15 SYNs and 99% of macOS 26 SYNs (`ecn_initiate_out` 2
+against 1), so ECN can't be a family feature for macOS. 1% of SYNs advertise window 0 (also seen 16 times in MAWI); 69 of
+73 go to Apple's 17.0.0.0/8, so they come from Apple's services, not from the tools. `ingest_lab.py` drops traffic a
+honeypot never receives: the runner's host gateway (DNS over TCP to 192.168.64.1, never answered), the OS's own vendor
+network (macOS to 17.0.0.0/8: 212 and 151 connections), and the update-check step, since removed from the scripts. Evidence: `data/test/lab/raw/macos15-a/`, `data/test/lab/raw/macos26-a/`.
+
+**E19. A backbone reference is mostly scanning, and an old year is needed for old stacks.** In the label-free reference clusters
+(v4, 300,000 connections per MAWI file plus the honeypot hour), 70-87% of reference connections sit in clusters whose traffic
+comes mostly from scanner-like sources; the largest cluster (36-48%) is option-less SYNs. A Windows-style signature (65535,
+scale 8) forms a cluster of 19% (2017+2026) or 36% (2026 only) of the reference with 96% scanner share: Windows-stack bots or
+tools copying the stack. With A1 alone it absorbs the ordinary Windows signatures; with A1+A2+B ordinary Windows clients form
+separate small clusters (scanner share 0-12%), so A2/B separate "Windows scanning" from "Windows client". Windows 7/Vista
+(window 8192) is 2.1% of the 2017+2026 reference and 0.05% of the 2026-only one, which is why the main reference keeps 2017.
+MAWI 2017 brings scanners that randomize the window: 47,000 distinct JA4T strings against 14,600 for 2026, and Gower leaves
+16-18% as noise against 4% (the encoder 3-4% in both). Richer feature sets split one OS into more small clusters (current
+macOS: 1 cluster with A1, 8-11 with A1+A2+B, mostly by MSS). Evidence: `results/clusters_ref2017_2026/`, `results/clusters_ref2026/`.
+
+**E20. On the merged test data the clustering methods never name the wrong family; coverage is limited by naming data,
+not by accuracy.** First runs with frozen settings (v4, tiers A+C, 32 hosts, 2017+2026+honeypot reference). Family accuracy on
+assigned connections is 1.00 for exact match, Gower and the encoder in every run and feature set; what is missing is unnamed
+or novel. Leave-one-host-out, non-CIC hosts: coverage 0.80 (exact A1 = encoder A1), 0.66 (encoder A1+A2+B); random forest
+1.00 coverage, 0.95 per-host accuracy (closed set, wrong on the IoT-23 hub). Hosts left unnamed are the only ones with their
+stack: Vista, the CIC Mac, Debian 12 (the only scale 7 + window 64240 host), Hue. Learned tolerance adds nothing over exact
+JA4T matching here, because hosts with the same OS send identical A1 strings. Leave-one-dataset-out: names hardly transfer
+between datasets (non-CIC coverage 0.03 exact, 0.14 encoder A1), since each dataset holds its own stack generation (2017
+Ubuntu/Windows, 2026 VMs, IoT firmware); the rest is unnamed, never mislabeled. This is the one place the encoder's tolerance
+beats exact matching (Server 2019/2022 join the Windows cluster). Richer feature sets lower coverage by fragmenting stacks
+and making rare tuples novel: Server 2025 (ECN) 100% novel and Server 2019 86% novel with A1+A2+B; with a 2026-only reference
+A1+A2+B drops to 0.28, A1 is unchanged. The encoder's distinctive value is the closest-known-OS hint: a hint for 100% of
+flagged connections, right for 86-99% (host holdout) and 60% (dataset holdout), where Gower gives a hint for 13-44% (always
+right). No family is unseen in these runs, so family-level novelty is not tested by them. Evidence: `results/eval_merged_*`.
+
 ## F. Visualisation
 
 **F1. A 2-D projection of the reference shows scanners, not stacks.** PC1 carries 88% of the variance (essentially
@@ -283,6 +327,7 @@ window, scale, TTL range and ACK window differing). Evidence: `hints_*.csv` in t
 
 - CIC Monday: 12 hosts, one LAN, one day, 2017 operating systems; one Mac, one Vista.
 - Distortion and spoofing are simulated (no real captures); grounded in the kernel source, p0f.fp, RFC 3168.
-- Single runs; seeds and sensitivity not yet repeated. HDBSCAN parameters not tuned on validation data.
+- Single runs; seeds and sensitivity not yet repeated. All settings were chosen on CIC Monday (validation) and frozen on
+  2026-11-02, before any test dataset was scored; HDBSCAN parameters were kept at their starting values, not searched.
 - The 100-address scan threshold was designed for a /8 darknet; a backbone link sees part of each scan.
 - p0f results come from Telltale's f0p (matches p0f.fp with p0f's rules), not the original binary.

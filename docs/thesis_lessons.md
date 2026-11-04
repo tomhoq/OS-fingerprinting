@@ -291,6 +291,19 @@ A1+A2+B drops to 0.28, A1 is unchanged. The encoder's distinctive value is the c
 flagged connections, right for 86-99% (host holdout) and 60% (dataset holdout), where Gower gives a hint for 13-44% (always
 right). No family is unseen in these runs, so family-level novelty is not tested by them. Evidence: `results/eval_merged_*`.
 
+**E21. A hint without a distance limit turns the open-set method into a closed-set one; the encoder's distances cannot
+fully separate "new version" from "new family".** With the frozen hint limit (0.9) the encoder gives a hint for 100% of
+flagged connections, including 100% of a held-out family, all wrong: counted as answers, hints make the encoder behave
+like the random forest (perfect on seen stacks, 0.62-0.69 right across datasets, always wrong on an unseen family). A limit
+chosen on CIC only (`scripts/hint_thresholds.py`: largest distance with at most 1% of CIC unseen-family connections
+hinted) gives 0.27-0.28 for the encoder's richer sets and 0 for A1. Right and wrong hint distances overlap (right
+0.05-0.55, unseen family 0.23-0.68 for A1+A2+B; for A1 both start at 0.23), because training positives are distorted
+copies of one tuple, never two versions of one family: the distance between Ubuntu versions is about the distance between
+Linux and Windows. Gower never hints an unseen family at 0.9 and its hints are right on the host holdout, so for Gower the
+limit is not binding. Report strict and +hints scores side by side; the hint limit is a post-freeze change (2026-11-04),
+chosen on validation only. Evidence: `results/final/*/hints_*.csv`, `results/final/hint_thresholds.json`, notebook
+section 9.
+
 ## F. Visualisation
 
 **F1. A 2-D projection of the reference shows scanners, not stacks.** PC1 carries 88% of the variance (essentially

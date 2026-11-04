@@ -1,0 +1,223 @@
+785219 labeled connections from 39 hosts; 600682 reference connections; feature sets ['A1', 'A1+A2', 'A1+B', 'A1+A2+B']
+[A1] reference: 600682 connections, 46988 unique tuples; labeled: 785219 connections, 35 unique tuples
+  [A1] encoder: epsilon 0.0179, 129 reference clusters, 3.8% of reference connections are noise
+  [A1] gower: epsilon 0.0185, 113 reference clusters, 15.8% of reference connections are noise
+[A1+A2] reference: 600682 connections, 50569 unique tuples; labeled: 785219 connections, 53 unique tuples
+  [A1+A2] encoder: epsilon 0.0171, 215 reference clusters, 3.3% of reference connections are noise
+  [A1+A2] gower: epsilon 0.0113, 186 reference clusters, 17.7% of reference connections are noise
+[A1+B] reference: 600682 connections, 48243 unique tuples; labeled: 785219 connections, 283 unique tuples
+  [A1+B] encoder: epsilon 0.0223, 223 reference clusters, 4.6% of reference connections are noise
+  [A1+B] gower: epsilon 0.0073, 211 reference clusters, 16.6% of reference connections are noise
+[A1+A2+B] reference: 600682 connections, 51904 unique tuples; labeled: 785219 connections, 332 unique tuples
+  [A1+A2+B] encoder: epsilon 0.0497, 271 reference clusters, 3.9% of reference connections are noise
+  [A1+A2+B] gower: epsilon 0.0098, 283 reference clusters, 17.9% of reference connections are noise
+
+Leave-one-host-out on data/test/merged/labeled.jsonl: 785219 labeled connections, 39 hosts, tiers A C C-indirect
+Reference (unlabeled, clustered first): mawi_20170703.jsonl 300000/2444154, mawi_day1_isn.jsonl 300000/3110154, hp-20260928-23.jsonl 682/682
+HDBSCAN min_cluster_size=15 min_samples=5 epsilon=auto (p95 of augmentation distances if auto), purity 0.9
+assignment: nearest cluster member within max(core distance, epsilon) x 1.0
+
+== reference clusters (names when all labeled hosts attach labels)
+method   features  clusters  noise  named  mixed  unnamed  labeled conns in clusters
+encoder  A1             129  0.038     22      0      107  690019/785219
+gower    A1             113  0.158     20      0       93  689874/785219
+exact    A1           46988
+encoder  A1+A2          215  0.033     29      0      186  689805/785219
+gower    A1+A2          186  0.177     27      0      159  685575/785219
+encoder  A1+B           223  0.046     50      0      173  635816/785219
+gower    A1+B           211  0.166     55      0      156  635767/785219
+encoder  A1+A2+B        271  0.039     56      0      215  742688/785219
+gower    A1+A2+B        283  0.179     61      0      222  734303/785219
+
+== cluster names by provenance (all labeled hosts attach labels; reference labels fill the rest, SPEC 9.4.2)
+method   features    lab signature  unnamed scan-like conflicts  signature clusters whose sources also scan (independent check)
+encoder  A1           22         0      107        21         0       -
+gower    A1           20         0       93        18         0       -
+encoder  A1+A2        25         4      186        41         0   0.726
+gower    A1+A2        23         4      159        37         0   0.726
+encoder  A1+B         50         0      173        36         0       -
+gower    A1+B         55         0      156        35         0       -
+encoder  A1+A2+B      54         2      215        52         0   0.461
+gower    A1+A2+B      58         3      222        58         0   0.634
+scan-like = unnamed clusters whose reference connections come >= 50% from scan-like sources (behaviour is an attribute, never a name)
+circularity: scanner/zmap uses A2 features, scanner/mirai uses A2 features (circular for A1+A2 and A1+A2+B); masscan and behaviour use metadata only
+sources: scanner/zmap: Durumeric et al., USENIX Security 2014, sec. 3 (IP ID = 54321); scanner/masscan: Durumeric et al., USENIX Security 2014, sec. 3 (ip_id = dst_addr ^ dst_port ^ seq); scanner/mirai: Antonakakis et al., USENIX Security 2017, sec. 3 (seq = destination IP); scan behaviour (attribute): Durumeric et al., USENIX Security 2014, sec. 3 (>= N unique addresses on one port)
+epsilon per method/feature set: encoder A1=0.0179, gower A1=0.0185, encoder A1+A2=0.0171, gower A1+A2=0.0113, encoder A1+B=0.0223, gower A1+B=0.0073, encoder A1+A2+B=0.0497, gower A1+A2+B=0.0098
+
+== family level   seen-OS hosts: coverage (named or mixed), accuracy on those, unnamed share, scan/c = share given a scanner name (always wrong); unseen-OS hosts: novelty, not mislabeled (novel + unnamed)
+method   features   cov/c  acc/c  unn/c scan/c  cov/h  acc/h  nov/c  nml/c  mixed   set machines  hosts seen/unseen
+exact    A1         0.704  1.000  0.111  0.000  0.769  1.000      -      -  0.000 1.000   30/39   39/0
+gower    A1         0.705  1.000  0.174  0.000  0.769  1.000      -      -  0.000 1.000   30/39   39/0
+gower    A1+A2      0.698  1.000  0.175  0.000  0.745  1.000      -      -  0.000 1.000   29/39   39/0
+gower    A1+B       0.689  1.000  0.121  0.000  0.726  1.000      -      -  0.000 1.000   29/39   39/0
+gower    A1+A2+B    0.689  1.000  0.247  0.000  0.720  1.000      -      -  0.000 1.000   29/39   39/0
+encoder  A1         0.705  1.000  0.174  0.000  0.769  1.000      -      -  0.000 1.000   30/39   39/0
+encoder  A1+A2      0.698  1.000  0.180  0.000  0.745  1.000      -      -  0.000 1.000   29/39   39/0
+encoder  A1+B       0.688  1.000  0.122  0.000  0.678  1.000      -      -  0.000 1.000   27/39   39/0
+encoder  A1+A2+B    0.679  1.000  0.267  0.000  0.637  1.000      -      -  0.000 1.000   25/39   39/0
+rf       A1+A2+B    1.000  1.000  0.000  0.000  1.000  1.000      -      -  0.000 1.000   39/39   39/0
+
+== version level   seen-OS hosts: coverage (named or mixed), accuracy on those, unnamed share, scan/c = share given a scanner name (always wrong); unseen-OS hosts: novelty, not mislabeled (novel + unnamed)
+method   features   cov/c  acc/c  unn/c scan/c  cov/h  acc/h  nov/c  nml/c  mixed   set machines  hosts seen/unseen
+exact    A1         0.423  0.995  0.000  0.000  0.917  0.909  0.000  0.166  0.000 2.695   13/25   12/13
+gower    A1         0.423  0.995  0.000  0.000  0.917  0.909  0.000  0.166  0.000 2.696   13/25   12/13
+gower    A1+A2      0.423  0.995  0.000  0.000  0.917  0.909  0.001  0.219  0.000 2.695   14/25   12/13
+gower    A1+B       0.416  0.995  0.000  0.000  0.894  0.909  0.069  0.244  0.000 2.621   14/25   12/13
+gower    A1+A2+B    0.416  0.995  0.576  0.000  0.894  0.909  0.029  0.244  0.000 2.620   14/25   12/13
+encoder  A1         0.423  0.995  0.000  0.000  0.917  0.909  0.000  0.166  0.000 2.696   13/25   12/13
+encoder  A1+A2      0.423  0.995  0.000  0.000  0.917  0.909  0.001  0.219  0.000 2.695   14/25   12/13
+encoder  A1+B       0.416  0.995  0.001  0.000  0.894  0.909  0.070  0.245  0.000 2.622   14/25   12/13
+encoder  A1+A2+B    0.416  0.995  0.576  0.000  0.894  0.909  0.109  0.326  0.000 2.621   16/25   12/13
+rf       A1+A2+B    1.000  0.231  0.000  0.000  1.000  0.493  0.000  0.000  0.000 1.000    6/25   12/13
+version ceiling (each tuple -> its most frequent version, all labels known; optimistic): A1 0.75 (linux 0.85, macos 0.56, windows 0.54), A1+A2 0.77 (linux 0.85, macos 0.95, windows 0.55), A1+B 0.78 (linux 0.85, macos 0.57, windows 0.63), A1+A2+B 0.79 (linux 0.85, macos 0.95, windows 0.63)
+set = mean number of versions in the predicted name (1 = a single version); machines = held-out machines whose most frequent outcome is right (unseen OS: novel or unnamed)
+
+== by dataset, family level (encoder and gower at scale 1.0)
+dataset        method   features   cov/c  acc/c  cov/h  acc/h  nov/c machines  hosts seen/unseen
+cic-ids2017    exact    A1         0.707  1.000  0.838  1.000      -   10/12   12/0
+cic-ids2017    gower    A1         0.707  1.000  0.838  1.000      -   10/12   12/0
+cic-ids2017    gower    A1+A2      0.707  1.000  0.838  1.000      -   10/12   12/0
+cic-ids2017    gower    A1+B       0.692  1.000  0.833  1.000      -   10/12   12/0
+cic-ids2017    gower    A1+A2+B    0.692  1.000  0.833  1.000      -   10/12   12/0
+cic-ids2017    encoder  A1         0.707  1.000  0.838  1.000      -   10/12   12/0
+cic-ids2017    encoder  A1+A2      0.707  1.000  0.838  1.000      -   10/12   12/0
+cic-ids2017    encoder  A1+B       0.692  1.000  0.832  1.000      -   10/12   12/0
+cic-ids2017    encoder  A1+A2+B    0.692  1.000  0.833  1.000      -   10/12   12/0
+cic-ids2017    rf       A1+A2+B    1.000  1.000  1.000  1.000      -   12/12   12/0
+iot-23         exact    A1         0.710  1.000  0.500  1.000      -    1/2    2/0
+iot-23         gower    A1         0.710  1.000  0.500  1.000      -    1/2    2/0
+iot-23         gower    A1+A2      0.710  1.000  0.500  1.000      -    1/2    2/0
+iot-23         gower    A1+B       0.710  1.000  0.500  1.000      -    1/2    2/0
+iot-23         gower    A1+A2+B    0.710  1.000  0.500  1.000      -    1/2    2/0
+iot-23         encoder  A1         0.710  1.000  0.500  1.000      -    1/2    2/0
+iot-23         encoder  A1+A2      0.710  1.000  0.500  1.000      -    1/2    2/0
+iot-23         encoder  A1+B       0.710  1.000  0.500  1.000      -    1/2    2/0
+iot-23         encoder  A1+A2+B    0.710  1.000  0.500  1.000      -    1/2    2/0
+iot-23         rf       A1+A2+B    1.000  1.000  1.000  1.000      -    2/2    2/0
+lab            exact    A1         0.848  1.000  0.873  1.000      -    7/8    8/0
+lab            gower    A1         0.849  1.000  0.874  1.000      -    7/8    8/0
+lab            gower    A1+A2      0.731  1.000  0.759  1.000      -    6/8    8/0
+lab            gower    A1+B       0.677  1.000  0.730  1.000      -    6/8    8/0
+lab            gower    A1+A2+B    0.677  1.000  0.704  1.000      -    6/8    8/0
+lab            encoder  A1         0.849  1.000  0.874  1.000      -    7/8    8/0
+lab            encoder  A1+A2      0.731  1.000  0.759  1.000      -    6/8    8/0
+lab            encoder  A1+B       0.675  1.000  0.728  1.000      -    6/8    8/0
+lab            encoder  A1+A2+B    0.497  1.000  0.526  1.000      -    4/8    8/0
+lab            rf       A1+A2+B    1.000  0.999  1.000  0.998      -    8/8    8/0
+unsw           exact    A1         0.694  1.000  0.702  1.000      -   12/17   17/0
+unsw           gower    A1         0.695  1.000  0.703  1.000      -   12/17   17/0
+unsw           gower    A1+A2      0.694  1.000  0.702  1.000      -   12/17   17/0
+unsw           gower    A1+B       0.689  1.000  0.674  1.000      -   12/17   17/0
+unsw           gower    A1+A2+B    0.689  1.000  0.674  1.000      -   12/17   17/0
+unsw           encoder  A1         0.695  1.000  0.703  1.000      -   12/17   17/0
+unsw           encoder  A1+A2      0.694  1.000  0.702  1.000      -   12/17   17/0
+unsw           encoder  A1+B       0.688  1.000  0.566  1.000      -   10/17   17/0
+unsw           encoder  A1+A2+B    0.688  1.000  0.568  1.000      -   10/17   17/0
+unsw           rf       A1+A2+B    1.000  1.000  1.000  1.000      -   17/17   17/0
+test (not CIC) exact    A1         0.704  1.000  0.738  1.000      -   20/27   27/0
+test (not CIC) gower    A1         0.704  1.000  0.739  1.000      -   20/27   27/0
+test (not CIC) gower    A1+A2      0.697  1.000  0.704  1.000      -   19/27   27/0
+test (not CIC) gower    A1+B       0.688  1.000  0.678  1.000      -   19/27   27/0
+test (not CIC) gower    A1+A2+B    0.688  1.000  0.670  1.000      -   19/27   27/0
+test (not CIC) encoder  A1         0.704  1.000  0.739  1.000      -   20/27   27/0
+test (not CIC) encoder  A1+A2      0.697  1.000  0.704  1.000      -   19/27   27/0
+test (not CIC) encoder  A1+B       0.687  1.000  0.609  1.000      -   17/27   27/0
+test (not CIC) encoder  A1+A2+B    0.677  1.000  0.551  1.000      -   15/27   27/0
+test (not CIC) rf       A1+A2+B    1.000  1.000  1.000  1.000      -   27/27   27/0
+
+== by tier, family level (encoder and gower at scale 1.0)
+tier           method   features   cov/c  acc/c  cov/h  acc/h  nov/c machines  hosts seen/unseen
+A              exact    A1         0.740  1.000  0.852  1.000      -   17/20   20/0
+A              gower    A1         0.740  1.000  0.853  1.000      -   17/20   20/0
+A              gower    A1+A2      0.712  1.000  0.807  1.000      -   16/20   20/0
+A              gower    A1+B       0.689  1.000  0.792  1.000      -   16/20   20/0
+A              gower    A1+A2+B    0.689  1.000  0.781  1.000      -   16/20   20/0
+A              encoder  A1         0.740  1.000  0.853  1.000      -   17/20   20/0
+A              encoder  A1+A2      0.712  1.000  0.807  1.000      -   16/20   20/0
+A              encoder  A1+B       0.688  1.000  0.791  1.000      -   16/20   20/0
+A              encoder  A1+A2+B    0.646  1.000  0.710  1.000      -   14/20   20/0
+A              rf       A1+A2+B    1.000  1.000  1.000  0.999      -   20/20   20/0
+C              exact    A1         0.771  1.000  0.828  1.000      -   10/12   12/0
+C              gower    A1         0.773  1.000  0.829  1.000      -   10/12   12/0
+C              gower    A1+A2      0.773  1.000  0.828  1.000      -   10/12   12/0
+C              gower    A1+B       0.754  1.000  0.789  1.000      -   10/12   12/0
+C              gower    A1+A2+B    0.754  1.000  0.789  1.000      -   10/12   12/0
+C              encoder  A1         0.773  1.000  0.829  1.000      -   10/12   12/0
+C              encoder  A1+A2      0.773  1.000  0.828  1.000      -   10/12   12/0
+C              encoder  A1+B       0.751  1.000  0.635  1.000      -    8/12   12/0
+C              encoder  A1+A2+B    0.753  1.000  0.639  1.000      -    8/12   12/0
+C              rf       A1+A2+B    1.000  1.000  1.000  1.000      -   12/12   12/0
+C-indirect     exact    A1         0.683  1.000  0.429  1.000      -    3/7    7/0
+C-indirect     gower    A1         0.683  1.000  0.429  1.000      -    3/7    7/0
+C-indirect     gower    A1+A2      0.683  1.000  0.429  1.000      -    3/7    7/0
+C-indirect     gower    A1+B       0.679  1.000  0.428  1.000      -    3/7    7/0
+C-indirect     gower    A1+A2+B    0.679  1.000  0.428  1.000      -    3/7    7/0
+C-indirect     encoder  A1         0.683  1.000  0.429  1.000      -    3/7    7/0
+C-indirect     encoder  A1+A2      0.683  1.000  0.429  1.000      -    3/7    7/0
+C-indirect     encoder  A1+B       0.679  1.000  0.428  1.000      -    3/7    7/0
+C-indirect     encoder  A1+A2+B    0.679  1.000  0.428  1.000      -    3/7    7/0
+C-indirect     rf       A1+A2+B    1.000  1.000  1.000  1.000      -    7/7    7/0
+
+== hints for flagged connections (family level, scale 1.0, max distance 0.9)
+method   features   hinted  right  unseen hinted  (seen-OS hosts: share of flagged connections with a hint, share of hints naming the true family)
+gower    A1          0.315  1.000              -
+gower    A1+A2       0.309  1.000              -
+gower    A1+B        0.240  1.000              -
+gower    A1+A2+B     0.220  1.000              -
+encoder  A1          1.000  0.963              -
+encoder  A1+A2       1.000  0.963              -
+encoder  A1+B        1.000  0.992              -
+encoder  A1+A2+B     1.000  0.992              -
+
+== novel pool (novel labeled connections pooled over folds, clustered again)
+method   features     conns  family: clusters noise purity   version: clusters noise purity
+encoder  A1           95200                3  0.000  1.000                  3  0.000  1.000
+gower    A1           95345                4  0.000  1.000                  4  0.000  1.000
+encoder  A1+A2        95414                5  0.000  1.000                  5  0.000  1.000
+gower    A1+A2        99644                6  0.001  1.000                  6  0.001  1.000
+encoder  A1+B        149403               46  0.000  1.000                 46  0.000  0.999
+gower    A1+B        149452               44  0.001  1.000                 44  0.001  0.999
+encoder  A1+A2+B      42531               45  0.001  1.000                 45  0.001  0.998
+gower    A1+A2+B      50916               39  0.004  1.000                 39  0.004  0.998
+
+== per host, encoder A1+A2+B, family level, scale 1.0
+host                         label                   conns tuples  seen    cov    acc unnamed
+192.168.10.12                linux/ubuntu16          11255      8  True  0.997  1.000   0.000
+192.168.10.14                windows/10              10541     29  True  0.997  1.000   0.000
+192.168.10.15                windows/10               6954     28  True  0.998  1.000   0.000
+192.168.10.16                linux/ubuntu16           8821      8  True  0.999  1.000   0.000
+192.168.10.17                linux/ubuntu14           7726      8  True  1.000  1.000   0.000
+192.168.10.19                linux/ubuntu14           5578      7  True  1.000  1.000   0.000
+192.168.10.25                macos/unknown           31797     33  True  0.000      -   0.982
+192.168.10.5                 windows/8.1             20524     33  True  0.999  1.000   0.000
+192.168.10.50                linux/ubuntu16            262      2  True  1.000  1.000   0.000
+192.168.10.51                linux/ubuntu12           9559      5  True  1.000  1.000   0.000
+192.168.10.8                 windows/vista            8673     37  True  0.003  1.000   0.994
+192.168.10.9                 windows/7                9994     24  True  0.998  1.000   0.000
+debian12-a                   linux/debian12           6056      5  True  0.000      -   1.000
+fedora44-a                   linux/fedora44           2351      5  True  0.995  1.000   0.000
+iot23-192.168.1.132          linux/unspecified         141      2  True  0.000      -   0.000
+iot23-192.168.2.3            linux/fire-os             345      1  True  1.000  1.000   0.000
+macos15-a                    macos/macos15            5219     36  True  0.093  1.000   0.879
+macos26-a                    macos/macos26            4144     24  True  0.988  1.000   0.000
+server2019-a                 windows/server2019       6791     34  True  0.136  1.000   0.000
+server2022-a                 windows/server2022       5424     17  True  0.996  1.000   0.000
+server2025-a                 windows/server2025       3528      9  True  0.001  1.000   0.000
+ubuntu2604-a                 linux/ubuntu26.04        6835      5  True  0.995  1.000   0.002
+unsw-amazon-echo             linux/fire-os           95132      7  True  0.000      -   0.999
+unsw-android-phone-1         linux/android             327      5  True  0.893  1.000   0.000
+unsw-android-phone-2         linux/android            1991      7  True  0.897  1.000   0.000
+unsw-belkin-camera           linux/unspecified       20657      8  True  0.000      -   0.972
+unsw-dropcam                 linux/unspecified         251      8  True  0.000      -   0.135
+unsw-galaxy-tab              linux/android           15870     10  True  0.946  1.000   0.000
+unsw-iphone                  macos/ios                  39      6  True  0.974  1.000   0.000
+unsw-macbook                 macos/unspecified        4308     44  True  0.957  1.000   0.021
+unsw-macbook-or-iphone       macos/unspecified         182     14  True  1.000  1.000   0.000
+unsw-nest-dropcam            linux/unspecified          29      1  True  0.000      -   0.000
+unsw-netatmo-welcome         linux/unspecified       50130      7  True  0.000      -   0.533
+unsw-philips-hue             linux/unspecified       16970      8  True  0.000      -   0.999
+unsw-tplink-camera           linux/unspecified        4226      4  True  0.000      -   0.000
+unsw-tplink-plug             linux/unspecified         544      2  True  1.000  1.000   0.000
+unsw-wemo-motion             linux/unspecified      366468      7  True  0.994  1.000   0.000
+unsw-wemo-switch             linux/unspecified       29991      7  True  0.999  1.000   0.000
+unsw-withings-baby-monitor   linux/unspecified        5586      2  True  1.000  1.000   0.000

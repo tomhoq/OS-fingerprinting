@@ -1,0 +1,42 @@
+method,features,host,label,key,connections,verdict,hint,distance,differs_in,tuple
+gower,A1+A2,192.168.10.15,windows/10,14794,1,novel,windows,0.2,IP ID zero; handshake ACK vs None,8192_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid=0 | hs=ACK | ackwin=65536 | ipid+2
+gower,A1+A2,192.168.10.25,macos/unknown,14793,29993,novel,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=66608 | ipid+5139
+gower,A1+A2,192.168.10.25,macos/unknown,4121,1803,novel,,,,65535_2-1-3-1-1-8-4_1460_03 | ttl<=64 | DF | ipid | no handshake
+gower,A1+A2,192.168.10.25,macos/unknown,14796,1,novel,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid=54321 | hs=ACK | ackwin=65664 | ipid+30435
+gower,A1+A2,192.168.10.5,windows/8.1,14794,2,novel,windows,0.2,IP ID zero; handshake ACK vs None,8192_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid=0 | hs=ACK | ackwin=65536 | ipid+2
+gower,A1+A2,192.168.10.8,windows/vista,76,8647,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=66148 | ipid+16
+gower,A1+A2,192.168.10.8,windows/vista,3234,2,unnamed,,,,8192_2-1-1-4_1460_00 | ttl<=128 | DF | ipid | no handshake
+gower,A1+A2,192.168.10.8,windows/vista,14795,1,novel,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid=0 | hs=ACK | ackwin=65700 | ipid+15
+gower,A1+A2,debian12-a,linux/debian12,36,6056,unnamed,linux,0.13791775668392106,window 64240 vs 29200; MSS 1460 vs 1412; handshake ACK vs None,64240_2-4-8-1-3_1460_07 | ttl<=64 | DF | ipid | hs=ACK | ackwin=64256 | ipid+1
+gower,A1+A2,fedora44-a,linux/fedora44,14810,8,novel,,,,64240_2-4-8-1-3-34-1-1_1460_08 | ttl<=64 | DF | ipid | hs=ACK | ackwin=64256 | ipid+1
+gower,A1+A2,fedora44-a,linux/fedora44,14811,1,novel,,,,64240_2-4-8-1-3-x_1460_08 | ttl<=64 | DF | ipid | hs=ACK | ackwin=64256 | ipid+1
+gower,A1+A2,iot23-192.168.1.132,linux/unspecified,14809,141,novel,,,,29200_2-1-1-4-1-3_1460_03 | ttl<=64 | DF | ipid | hs=ACK | ackwin=29200 | ipid+1
+gower,A1+A2,macos15-a,macos/macos15,88,4717,unnamed,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=131840 | ipid+0
+gower,A1+A2,macos15-a,macos/macos15,11707,3,novel,,,,0_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | no handshake
+gower,A1+A2,macos15-a,macos/macos15,14812,2,novel,,,,65535_2-1-3-1-1-8-4-34_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=131776 | ipid+0
+gower,A1+A2,macos26-a,macos/macos26,14813,2,novel,,,,65535_2-1-3-1-1-8-4-34_1460_06 | ttl<=64 | DF | ipid=0 | ECN | hs=ACK | ackwin=131776 | ipid+0
+gower,A1+A2,macos26-a,macos/macos26,12258,1,novel,macos,0.3589490057034092,window 0 vs 65535; handshake None vs ACK,0_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | ECN | no handshake
+gower,A1+A2,server2019-a,windows/server2019,14814,1,novel,,,,65160_2-1-3-4-8_1460_08 | ttl<=128 | DF | ipid | ECN | hs=ACK | ackwin=262656 | ipid+1
+gower,A1+A2,server2022-a,windows/server2022,14814,10,novel,,,,65160_2-1-3-4-8_1460_08 | ttl<=128 | DF | ipid | ECN | hs=ACK | ackwin=262656 | ipid+1
+gower,A1+A2,server2025-a,windows/server2025,14815,40,novel,,,,65535_2-1-3-4-8_1460_08 | ttl<=128 | DF | ipid | ECN | hs=ACK | ackwin=2816 | ipid+1
+gower,A1+A2,ubuntu2604-a,linux/ubuntu26.04,14810,17,novel,,,,64240_2-4-8-1-3-34-1-1_1460_08 | ttl<=64 | DF | ipid | hs=ACK | ackwin=64256 | ipid+1
+gower,A1+A2,unsw-dropcam,linux/unspecified,14804,1,novel,,,,12590_00_00_00 | ttl<=64 | DF | ipid | no handshake
+gower,A1+A2,unsw-dropcam,linux/unspecified,14805,1,novel,,,,61834_x_00_00 | ttl<=64 | DF | ipid | no handshake
+gower,A1+A2,unsw-dropcam,linux/unspecified,14806,1,novel,,,,19427_x_00_00 | ttl<=64 | DF | ipid | ECN | no handshake
+gower,A1+A2,unsw-dropcam,linux/unspecified,14807,1,novel,,,,14147_x_00_00 | ttl<=64 | DF | ipid | no handshake
+gower,A1+A2,unsw-galaxy-tab,linux/android,1124,1,novel,,,,65535_2-4-8-1-3_1440_06 | ttl<=64 | noDF | ipid=? | hs=ACK | ackwin=86400
+gower,A1+A2,unsw-iphone,macos/ios,14797,29,novel,,,,65535_2-1-3-1-1-8-4_1460_05 | ttl<=64 | DF | ipid | hs=ACK | ackwin=131744 | ipid+13386
+gower,A1+A2,unsw-iphone,macos/ios,14798,9,novel,,,,65535_2-1-3-1-1-8-4_1460_05 | ttl<=64 | DF | ipid | ECN | hs=ACK | ackwin=131744 | ipid+35887
+gower,A1+A2,unsw-iphone,macos/ios,14799,1,novel,,,,65535_2-1-3-1-1-8-4-34_1460_05 | ttl<=64 | DF | ipid | hs=ACK | ackwin=131744 | ipid+54525
+gower,A1+A2,unsw-macbook,macos/unspecified,14797,3962,novel,,,,65535_2-1-3-1-1-8-4_1460_05 | ttl<=64 | DF | ipid | hs=ACK | ackwin=131744 | ipid+13386
+gower,A1+A2,unsw-macbook,macos/unspecified,14798,198,novel,,,,65535_2-1-3-1-1-8-4_1460_05 | ttl<=64 | DF | ipid | ECN | hs=ACK | ackwin=131744 | ipid+35887
+gower,A1+A2,unsw-macbook,macos/unspecified,14802,55,novel,,,,65535_2-1-3-1-1-8-4_1440_05 | ttl<=64 | noDF | ipid=? | hs=ACK | ackwin=131360
+gower,A1+A2,unsw-macbook,macos/unspecified,4121,53,novel,,,,65535_2-1-3-1-1-8-4_1460_03 | ttl<=64 | DF | ipid | no handshake
+gower,A1+A2,unsw-macbook,macos/unspecified,14800,21,novel,,,,65535_2-1-3-1-1-8-4-34_1460_05 | ttl<=64 | DF | ipid | no handshake
+gower,A1+A2,unsw-macbook,macos/unspecified,14799,13,novel,,,,65535_2-1-3-1-1-8-4-34_1460_05 | ttl<=64 | DF | ipid | hs=ACK | ackwin=131744 | ipid+54525
+gower,A1+A2,unsw-macbook,macos/unspecified,14801,3,novel,,,,65535_2-1-3-1-1-8-4_1460_03 | ttl<=64 | DF | ipid | ECN | hs=ACK | ackwin=131768 | ipid+46378
+gower,A1+A2,unsw-macbook,macos/unspecified,14803,3,novel,,,,65535_2-1-3-1-1-8-4_1440_05 | ttl<=64 | noDF | ipid=? | ECN | hs=ACK | ackwin=131360
+gower,A1+A2,unsw-macbook-or-iphone,macos/unspecified,14797,177,novel,,,,65535_2-1-3-1-1-8-4_1460_05 | ttl<=64 | DF | ipid | hs=ACK | ackwin=131744 | ipid+13386
+gower,A1+A2,unsw-macbook-or-iphone,macos/unspecified,14798,5,novel,,,,65535_2-1-3-1-1-8-4_1460_05 | ttl<=64 | DF | ipid | ECN | hs=ACK | ackwin=131744 | ipid+35887
+gower,A1+A2,unsw-philips-hue,linux/unspecified,993,16969,unnamed,linux,0.0700997806796666,window 29200 vs 14600; MSS 1460 vs 1360; handshake ACK vs NONE,29200_2-4-8-1-3_1460_03 | ttl<=64 | DF | ipid | hs=ACK | ackwin=29200 | ipid+28113
+gower,A1+A2,unsw-philips-hue,linux/unspecified,14808,1,novel,linux,0.2700997806796666,window 29200 vs 14600; MSS 1460 vs 1360; IP ID zero; handshake ACK vs NONE,29200_2-4-8-1-3_1460_03 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=29200 | ipid+1

@@ -1,0 +1,24 @@
+method,features,host,label,key,connections,verdict,hint,distance,differs_in,tuple
+gower,A1,192.168.10.25,macos/unknown,3322,29994,unnamed,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=66608 | ipid+33030
+gower,A1,192.168.10.8,windows/vista,75,8648,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | no handshake
+gower,A1,192.168.10.8,windows/vista,95,2,unnamed,,,,8192_2-1-1-4_1460_00 | ttl<=128 | DF | ipid | hs=ACK | ackwin=64240 | ipid+1
+gower,A1,debian12-a,linux/debian12,33363,6056,unnamed,linux,0.2057537768666395,window 64240 vs 32476; MSS 1460 vs 1412,64240_2-4-8-1-3_1460_07 | ttl<=64 | DF | ipid | no handshake
+gower,A1,fedora44-a,linux/fedora44,46996,8,novel,,,,64240_2-4-8-1-3-34-1-1_1460_08 | ttl<=64 | DF | ipid | hs=ACK | ackwin=64256 | ipid+1
+gower,A1,fedora44-a,linux/fedora44,46997,1,novel,,,,64240_2-4-8-1-3-x_1460_08 | ttl<=64 | DF | ipid | hs=ACK | ackwin=64256 | ipid+1
+gower,A1,iot23-192.168.1.132,linux/unspecified,46995,141,novel,,,,29200_2-1-1-4-1-3_1460_03 | ttl<=64 | DF | ipid | hs=ACK | ackwin=29200 | ipid+1
+gower,A1,macos15-a,macos/macos15,34262,3,novel,macos,0.5957709993765785,window 0 vs 65535; IP ID zero; ECN,0_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | ECN | no handshake
+gower,A1,macos15-a,macos/macos15,46998,2,novel,,,,65535_2-1-3-1-1-8-4-34_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=131776 | ipid+0
+gower,A1,macos26-a,macos/macos26,46998,2,novel,,,,65535_2-1-3-1-1-8-4-34_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=131776 | ipid+0
+gower,A1,macos26-a,macos/macos26,34262,1,novel,macos,0.5957709993765785,window 0 vs 65535; IP ID zero; ECN,0_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | ECN | no handshake
+gower,A1,ubuntu2604-a,linux/ubuntu26.04,46996,17,novel,,,,64240_2-4-8-1-3-34-1-1_1460_08 | ttl<=64 | DF | ipid | hs=ACK | ackwin=64256 | ipid+1
+gower,A1,unsw-amazon-echo,linux/fire-os,46988,95132,novel,,,,4380_2-4-8-1-3_1460_04 | ttl<=64 | DF | ipid | hs=ACK | ackwin=4384 | ipid+1
+gower,A1,unsw-belkin-camera,linux/unspecified,848,20657,unnamed,,,,5840_2-4-8-1-3_1460_02 | ttl<=64 | DF | ipid | no handshake
+gower,A1,unsw-dropcam,linux/unspecified,46991,1,unnamed,,,,12590_00_00_00 | ttl<=64 | DF | ipid | no handshake
+gower,A1,unsw-dropcam,linux/unspecified,46992,1,novel,,,,61834_x_00_00 | ttl<=64 | DF | ipid | no handshake
+gower,A1,unsw-dropcam,linux/unspecified,46993,1,novel,,,,19427_x_00_00 | ttl<=64 | DF | ipid | ECN | no handshake
+gower,A1,unsw-dropcam,linux/unspecified,46994,1,novel,,,,14147_x_00_00 | ttl<=64 | DF | ipid | no handshake
+gower,A1,unsw-iphone,macos/ios,46990,1,novel,,,,65535_2-1-3-1-1-8-4-34_1460_05 | ttl<=64 | DF | ipid | hs=ACK | ackwin=131744 | ipid+54525
+gower,A1,unsw-macbook,macos/unspecified,46990,34,novel,,,,65535_2-1-3-1-1-8-4-34_1460_05 | ttl<=64 | DF | ipid | hs=ACK | ackwin=131744 | ipid+54525
+gower,A1,unsw-netatmo-welcome,linux/unspecified,46989,50130,unnamed,linux,0.3494049232736316,window 14560 vs 64240; MSS 1456 vs 1460; handshake ACK vs None,14560_2-4-8-1-3_1456_06 | ttl<=64 | DF | ipid | hs=ACK | ackwin=14592 | ipid+1
+gower,A1,unsw-philips-hue,linux/unspecified,33520,16970,unnamed,linux,0.11734058519512176,window 29200 vs 14600; MSS 1460 vs 1400,29200_2-4-8-1-3_1460_03 | ttl<=64 | DF | ipid | no handshake
+gower,A1,unsw-tplink-camera,linux/unspecified,12140,4226,unnamed,,,,5840_2-1-1-4-1-3_1460_01 | ttl<=64 | DF | ipid | no handshake

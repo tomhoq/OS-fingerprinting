@@ -414,6 +414,49 @@ Same protocol as 9.3: reference clusters fixed, named per fold by the 11 trainin
 - **Outcomes** (family level): correct, fooled (target for spoof), flagged (novel / unnamed), mixed. For the unseen Mac, novel or unnamed counts as correct.
 - **Assumptions to state:** SYN-only spoofing assumes the server offered window scaling (it then reads the kernel's ACK window with the spoofed scale); the spoof template is the most frequent SYN of the target family in the CIC data. No real captures validate the simulation (threat to validity).
 
+### 9.4.4 Coarse keys: one key per OS family (`coarse_key.py`, post-freeze experiment of 2026-11-04)
+
+The encoder separates versions of one family about as far as it separates families (its training positives are distorted copies of one tuple), so its clusters fragment a family and its distances cannot tell a new version from a new OS (thesis lessons E21). p0f covers families by hand-written wildcards over the fields that vary between versions. This experiment tests that idea without an embedding: exact matching on keys coarser than JA4T.
+
+- **Candidate keys, fixed before any result** (fine to coarse): K0 = JA4T (check: reproduces the exact baseline); K1 = option layout + initial TTL bucket + DF + scale; K2 = option layout + TTL bucket + DF; K3 = option layout + TTL bucket.
+- **Choice on CIC-IDS2017 only** (leave-one-host-out among the 12 CIC hosts): the finest key with no wrong family on CIC and at most 1% of the scanner-signature reference connections (zmap, masscan, Mirai: crafted packets, not an OS) in keys named as an OS; among those, the most CIC connections named. Chosen: **K2** (`results/final/coarse_select/choice.json`).
+- **Scoring:** as the exact baseline (same reference sample, a labeled key absent from the reference is novel, purity 0.9, reference signature names, `evaluate.host_record` / `aggregate`), with host, dataset and family holdouts on all labeled hosts (`results/final/coarse_AC_*`). Also reported: the share of the reference that the labeled hosts would name as an OS.
+- **Two levels:** family from the coarse key, version (or "new stack within the family") from the encoder clusters; no retraining.
+- **Stability of the base key** (`coarse_key_report.py` -> `results/final/coarse_keys/`): per family and labeled version, the share of connections in the family's base key, placed at the release year (2007-2026); the K2 keys the labeled hosts name, with their reference coverage; and, for MAWI 2017 and 2026 (non-scanning sources), the family shares of the named connections next to StatCounter's all-platform shares (October 2026). The comparison with StatCounter describes the reference population (a transit link, TCP only), it is not a validation of the shares.
+- **Limit:** only three families are labeled and they already differ in TTL and option layout, so the unseen-family test is weak for coarse keys: an OS sharing a known family's layout would be named as that family. The scanner-signature check is the only measured "not this OS" class.
+
+### 9.4.5 Version level: clustering within family-key groups (`evaluate.py --partition k2`, post-freeze, 2026-11-06)
+
+The family comes from the coarse key (9.4.4); the encoder's job is the level below. 70-79% of the labeled connections send a tuple that more than one version also sends, so a version answer is a **set of versions** where versions are identical, and the useful outputs are: the version set, a **new stack within a known family**, and device class within a family (Android vs desktop Linux, iPhone vs Mac).
+
+- **`--partition k2`:** reference tuples are split by their K2 key (option layout, TTL bucket, DF), which is read from the packet (no labels). HDBSCAN (frozen settings, `allow_single_cluster` inside a group, one generator per group) runs inside each group, and a labeled tuple is assigned only to a cluster of its own group (a group without clusters: novel). Model, ε, naming, scoring and hints are unchanged.
+- **`--holdout version`:** each fold holds out every host of one label, so the held-out version is unseen at version level (family still seen). The right outcome for a held-out version is novel or unnamed **when its tuple differs from every other version's**; when it is identical, any answer names another version, so the two cases are reported separately (`assignments_*.csv` now carries the version prediction per tuple).
+- **Runs:** `results/final/AC_version`, `AC_version_k2`, `AC_host_k2` (tiers A + C, the 2017 + 2026 + honeypot reference).
+- **Decision rule, fixed before the runs, on CIC hosts only:** adopt `--partition k2` if, at version level, (a) host-holdout accuracy on named connections does not drop, and (b) the mean version-set size drops or the share of held-out-version connections with a distinct tuple that come out novel or unnamed rises. Test hosts are then reported for both settings.
+- **Outcome (2026-11-06):** the rule is met only at rounding level (encoder A1+B and A1+A2+B: about 45 of 51,000 CIC connections move from novel to named, so the mean set size goes from 2.884 to 2.882 and accuracy is unchanged); Gower is identical. Unpartitioned A1+A2 and A1+A2+B clusters never span two K2 groups, so the partition is close to a no-op. Recorded as no material effect, so it is **not adopted**, and the unpartitioned runs stay the reported ones (thesis lessons E24).
+
+### 9.4.6 Spoofing check on the final setup (`distortion_eval.py`, post-freeze, 2026-11-06)
+
+Re-run of the spoof scenarios (9.5 #5) with the final selection (tiers A + C, retransmission filter, the 2017 + 2026 +
+honeypot reference, all labeled hosts, one host held out) and an undistorted scenario (`--groups none`), which gives
+each method's flag rate on normal traffic: a consistency check is only useful if it flags spoofs and not real hosts.
+Methods added next to p0f, exact, Gower, encoder and random forest, all on the same A1+A2+B tuple:
+
+- **coarse (K2):** the family from the coarse key, no check (the SYN-only reading, like p0f).
+- **rule_ttl:** K2 family, flagged when the handshake ACK's TTL differs from the SYN's.
+- **rule_lookup:** K2 family, flagged when the exact A1+A2+B tuple was never seen (training hosts or reference): an
+  embedding-free check on the same features.
+- **k2+encoder:** K2 family, flagged when the encoder (A1+A2+B) does not name the same family.
+
+Read as: SYN-only spoof flagged / fooled, full spoof (SYN and ACK rewritten) fooled (no method can see it), and the
+flag rate on undistorted traffic, for CIC and test hosts apart. Results: `results/final/spoof_AC/`.
+- **Outcome (2026-11-06):**
+  - **SYN-only spoofs** are flagged in 99% (CIC) and 98% (test) of connections by K2 + encoder, and in 99% and 97% by the lookup rule. p0f, exact JA4T, random forest and K2 alone are fooled 100%.
+  - **Cost on real traffic:** the lookup rule flags 1.6% (CIC) and 15.7% (test); K2 + encoder flags 17.6% and 36%.
+  - **TTL rule:** flags 0–0.7% of real traffic, but only catches spoofs that change the initial TTL (Windows against Linux or macOS: 97–99%; Linux against macOS: 0%).
+  - **Full spoofs** (SYN and ACK rewritten) fool every method.
+  - **Conclusion:** the handshake features (B) detect the spoof, and the embedding adds nothing over an exact lookup on the same tuple (thesis lessons E27).
+
 ### 9.5 Experiments
 
 1. **Main:** methods above under leave-one-host-out.

@@ -1,0 +1,25 @@
+256,110 distorted connections in 160 (scenario, host) groups; templates: {'windows': '192.168.10.9', 'linux': '192.168.10.12', 'macos': '192.168.10.25'}
+p0f done
+[A1] encoder: epsilon 0.0179, 129 clusters
+[A1] gower: epsilon 0.0188, 115 clusters
+[A1] done
+[A1+A2+B] encoder: epsilon 0.0554, 258 clusters
+[A1+A2+B] gower: epsilon 0.1000, 180 clusters
+coarse / rules / k2+encoder done
+[A1+A2+B] done
+Distortion experiment (family level, pooled over held-out hosts). Cells: correct / fooled / flagged
+(spoof: fooled = labeled as the imitated OS; correct for the unseen Mac = novel or unnamed)
+
+== none
+scenario                   p0f p0f.fp         exact A1         gower A1      gower +A2+B       encoder A1    encoder +A2+B         rf +A2+B        coarse K2     rule_tt K2+B    rule_lo +A2+B    k2+enco +A2+B
+none                  1.00/0.00/0.00  0.84/0.00/0.16  0.84/0.00/0.16  0.88/0.00/0.12  0.84/0.00/0.16  0.72/0.00/0.28  1.00/0.00/0.00  1.00/0.00/0.00  1.00/0.00/0.00  0.90/0.00/0.10  0.72/0.00/0.28
+
+== spoof
+scenario                   p0f p0f.fp         exact A1         gower A1      gower +A2+B       encoder A1    encoder +A2+B         rf +A2+B        coarse K2     rule_tt K2+B    rule_lo +A2+B    k2+enco +A2+B
+spoof_windows_syn     0.00/1.00/0.00  0.00/1.00/0.00  0.00/1.00/0.00  0.00/0.76/0.24  0.00/1.00/0.00  0.00/0.02/0.98  0.00/1.00/0.00  0.00/1.00/0.00  0.00/0.03/0.97  0.00/0.02/0.98  0.00/0.02/0.98
+spoof_windows_full    0.00/1.00/0.00  0.00/1.00/0.00  0.00/1.00/0.00  0.00/0.98/0.02  0.00/1.00/0.00  0.00/0.87/0.13  0.00/1.00/0.00  0.00/1.00/0.00  0.00/1.00/0.00  0.00/0.87/0.13  0.00/0.87/0.13
+spoof_linux_syn       0.00/1.00/0.00  0.00/1.00/0.00  0.00/1.00/0.00  0.00/0.52/0.48  0.00/1.00/0.00  0.00/0.01/0.99  0.00/1.00/0.00  0.00/1.00/0.00  0.00/0.34/0.66  0.00/0.01/0.99  0.00/0.01/0.99
+spoof_linux_full      0.00/1.00/0.00  0.00/1.00/0.00  0.00/1.00/0.00  0.00/1.00/0.00  0.00/1.00/0.00  0.00/0.83/0.17  0.00/1.00/0.00  0.00/1.00/0.00  0.00/1.00/0.00  0.00/0.83/0.17  0.00/0.83/0.17
+spoof_macos_syn       0.00/1.00/0.00  0.00/1.00/0.00  0.00/1.00/0.00  0.00/0.00/1.00  0.00/1.00/0.00  0.00/0.02/0.98  0.00/1.00/0.00  0.00/1.00/0.00  0.00/0.63/0.37  0.00/0.02/0.98  0.00/0.02/0.98
+spoof_macos_full      0.00/1.00/0.00  0.00/1.00/0.00  0.00/1.00/0.00  0.00/0.98/0.02  0.00/1.00/0.00  0.00/0.99/0.01  0.00/1.00/0.00  0.00/1.00/0.00  0.00/1.00/0.00  0.00/0.99/0.01  0.00/0.99/0.01
+

@@ -1,0 +1,14 @@
+Key selection on CIC-IDS2017 (validation) only, leave-one-host-out: 131684 connections, 12 hosts
+reference: 600682 connections from mawi_20170703.jsonl, mawi_day1_isn.jsonl, hp-20260928-23.jsonl
+
+key  subset            cov/c  acc/c  unn/c  nov/c  nml/c machines  keys  ref->OS  scanner sig->OS
+K0   all               0.913  1.000  0.087  0.000  1.000    11/12 46988    0.206    0.000
+K1   all               0.913  1.000  0.087  0.000  1.000    11/12   261    0.073    0.000
+K2   all               1.000  1.000  0.000  0.000  1.000    12/12   117    0.123    0.000
+K3   all               1.000  1.000  0.000  0.000  1.000    12/12    84    0.144    0.000
+
+cov/acc/unn/nov = seen-family hosts (named, right among named, unnamed, novel); nml = unseen-family hosts not mislabeled; ref->OS = share of reference connections in keys the labeled hosts name as an OS (no fold); scanner sig->OS = the same for scanner-signature (zmap/masscan/Mirai) connections
+
+rule: finest key with no wrong family on CIC and <= 1% of scanner-signature reference connections named as an OS; among those, the most CIC connections named
+eligible: ['K0', 'K1', 'K2', 'K3']
+chosen: K2 (options + TTL bucket + DF)

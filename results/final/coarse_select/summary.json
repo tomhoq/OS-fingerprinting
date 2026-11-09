@@ -1,0 +1,100 @@
+{
+ "args": {
+  "reference": [
+   "data/reference/mawi-2017/records/mawi_20170703.jsonl",
+   "data/train/mawi/records/mawi_day1_isn.jsonl",
+   "data/test/honeypot/records/hp-20260928-23.jsonl"
+  ],
+  "test": "data/test/merged/labeled.jsonl",
+  "tiers": [
+   "A",
+   "C"
+  ],
+  "select": true,
+  "evaluate": false,
+  "holdout": "host",
+  "choice": null,
+  "max_scanner_named": 0.01,
+  "reference_sample": 300000,
+  "ref_min_dst": 100,
+  "ref_min_sources": 3,
+  "ref_min_labeled": 0.5,
+  "purity": 0.9,
+  "seed": 0,
+  "out": "results/final/coarse_select"
+ },
+ "rows": [
+  {
+   "key": "K0",
+   "key_text": "JA4T (window, options, MSS, scale)",
+   "subset": "all",
+   "coverage": 0.9134021444231982,
+   "accuracy": 1.0,
+   "unnamed": 0.08659785557680179,
+   "novel": 0.0,
+   "not_mislabeled": 1.0,
+   "ref_labeled": 0.0,
+   "hosts_seen": 11,
+   "hosts_unseen": 1,
+   "machines": "11/12",
+   "keys": 46988,
+   "reference_named_os": 0.2063637665187237,
+   "scanner_signature_named_os": 0.0,
+   "scanner_signature_connections": 52201
+  },
+  {
+   "key": "K1",
+   "key_text": "options + TTL bucket + DF + scale",
+   "subset": "all",
+   "coverage": 0.9134021444231982,
+   "accuracy": 1.0,
+   "unnamed": 0.08659785557680179,
+   "novel": 0.0,
+   "not_mislabeled": 1.0,
+   "ref_labeled": 0.0,
+   "hosts_seen": 11,
+   "hosts_unseen": 1,
+   "machines": "11/12",
+   "keys": 261,
+   "reference_named_os": 0.07257750357094103,
+   "scanner_signature_named_os": 0.0,
+   "scanner_signature_connections": 52201
+  },
+  {
+   "key": "K2",
+   "key_text": "options + TTL bucket + DF",
+   "subset": "all",
+   "coverage": 0.9999799773744331,
+   "accuracy": 1.0,
+   "unnamed": 2.0022625566890585e-05,
+   "novel": 0.0,
+   "not_mislabeled": 1.0,
+   "ref_labeled": 0.0,
+   "hosts_seen": 11,
+   "hosts_unseen": 1,
+   "machines": "12/12",
+   "keys": 117,
+   "reference_named_os": 0.1234996220962173,
+   "scanner_signature_named_os": 0.0,
+   "scanner_signature_connections": 52201
+  },
+  {
+   "key": "K3",
+   "key_text": "options + TTL bucket",
+   "subset": "all",
+   "coverage": 0.9999799773744331,
+   "accuracy": 1.0,
+   "unnamed": 2.0022625566890585e-05,
+   "novel": 0.0,
+   "not_mislabeled": 1.0,
+   "ref_labeled": 0.0,
+   "hosts_seen": 11,
+   "hosts_unseen": 1,
+   "machines": "12/12",
+   "keys": 84,
+   "reference_named_os": 0.1443359381503025,
+   "scanner_signature_named_os": 0.0,
+   "scanner_signature_connections": 52201
+  }
+ ]
+}

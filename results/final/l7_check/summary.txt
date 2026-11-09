@@ -1,0 +1,60 @@
+per host: connections, TCP SYN, TLS ClientHello, SSH banner, HTTP User-Agent
+  192.168.10.12   linux/ubuntu16    11362  syn  11255  tls   8255  ssh    90  ua  1972
+  192.168.10.14   windows/10        10541  syn  10541  tls   5921  ssh   112  ua  3093
+  192.168.10.15   windows/10         6954  syn   6954  tls   3883  ssh   114  ua  1957
+  192.168.10.16   linux/ubuntu16     8821  syn   8821  tls   5828  ssh    98  ua  1941
+  192.168.10.17   linux/ubuntu14     7726  syn   7726  tls   5053  ssh    94  ua  1701
+  192.168.10.19   linux/ubuntu14     5578  syn   5578  tls   3364  ssh   110  ua  1477
+  192.168.10.25   macos/unknown     31719  syn  31719  tls  27157  ssh     0  ua  3952
+  192.168.10.5    windows/8.1       20517  syn  20517  tls  17421  ssh   120  ua  1983
+  192.168.10.50   linux/ubuntu16     2232  syn    262  tls      2  ssh  1052  ua     9
+  192.168.10.51   linux/ubuntu12     9559  syn   9559  tls   5916  ssh   100  ua  2534
+  192.168.10.8    windows/vista      8673  syn   8673  tls   5171  ssh   110  ua  2119
+  192.168.10.9    windows/7          9991  syn   9991  tls   4816  ssh   104  ua  3186
+
+SSH banners (host, label, role, banner): connections
+     90  ('192.168.10.12', 'linux/ubuntu16', 'client', 'SSH-2.0-JSCH-0.1.51')
+    112  ('192.168.10.14', 'windows/10', 'client', 'SSH-2.0-JSCH-0.1.51')
+    114  ('192.168.10.15', 'windows/10', 'client', 'SSH-2.0-JSCH-0.1.51')
+     98  ('192.168.10.16', 'linux/ubuntu16', 'client', 'SSH-2.0-JSCH-0.1.51')
+     94  ('192.168.10.17', 'linux/ubuntu14', 'client', 'SSH-2.0-JSCH-0.1.51')
+    110  ('192.168.10.19', 'linux/ubuntu14', 'client', 'SSH-2.0-JSCH-0.1.51')
+    120  ('192.168.10.5', 'windows/8.1', 'client', 'SSH-2.0-JSCH-0.1.51')
+   1052  ('192.168.10.50', 'linux/ubuntu16', 'server', 'SSH-2.0-OpenSSH_7.2p2 Ubuntu-4ubuntu2.2')
+    100  ('192.168.10.51', 'linux/ubuntu12', 'client', 'SSH-2.0-JSCH-0.1.51')
+    110  ('192.168.10.8', 'windows/vista', 'client', 'SSH-2.0-JSCH-0.1.51')
+    104  ('192.168.10.9', 'windows/7', 'client', 'SSH-2.0-JSCH-0.1.51')
+
+version information (client connections with a SYN, Mac excluded)
+  TCP SYN tuple    connections  99877  fingerprints    6  ceiling 0.49  | seen versions: right 0.01 wrong 0.99 no answer 0.00  | single-host versions named (wrong) 0.83
+  TLS (JA4-like)   connections  65630  fingerprints   35  ceiling 0.65  | seen versions: right 0.11 wrong 0.89 no answer 0.00  | single-host versions named (wrong) 0.41
+  TLS (JA3)        connections  65630  fingerprints   34  ceiling 0.65  | seen versions: right 0.11 wrong 0.89 no answer 0.00  | single-host versions named (wrong) 0.41
+  TCP + TLS        connections  65630  fingerprints   47  ceiling 0.79  | seen versions: right 0.63 wrong 0.37 no answer 0.00  | single-host versions named (wrong) 0.41
+
+largest TLS fingerprints: connections per version
+   25615  t12d1509h2_073e58a039a6_e70312a1ce2c  {'linux/ubuntu16': 10011, 'windows/10': 8206, 'windows/7': 4238, 'windows/8.1': 3160}
+    9109  t12d230800_d3642cc0373c_50e68031a889  {'linux/ubuntu14': 5785, 'linux/ubuntu12': 3324}
+    7450  t12d1311h2_8b80da21ef18_eb7c9aabf852  {'windows/8.1': 7450}
+    6314  t12d1510h2_073e58a039a6_60bf0a45ed8c  {'linux/ubuntu16': 3994, 'windows/10': 1188, 'windows/8.1': 600, 'windows/7': 532}
+    4408  t12d1510h2_073e58a039a6_b44afb9f0e6a  {'windows/vista': 4408}
+    4194  t12d1312h2_8b80da21ef18_1c0c7ba38891  {'windows/8.1': 4194}
+    4091  t12d230900_d3642cc0373c_3f182aacf7dd  {'linux/ubuntu14': 2493, 'linux/ubuntu12': 1598}
+    1726  t12d1310h2_8b80da21ef18_e69ac49eb88f  {'windows/8.1': 1726}
+     916  t12d240300_e34a427d6317_e0d811e466d9  {'linux/ubuntu12': 916}
+     723  t12d1511h2_073e58a039a6_90e6321d8870  {'windows/vista': 723}
+     328  t12d280800_bbd4f008d9b2_16bbda4055b2  {'windows/10': 328}
+     172  t10d220300_8f3dcbce23eb_c2f961105e84  {'linux/ubuntu14': 71, 'linux/ubuntu16': 65, 'linux/ubuntu12': 36}
+
+HTTP User-Agent platform strings per host (top 3)
+  192.168.10.12   linux/ubuntu16   [('X11; Ubuntu; Linux x86_64; rv:54.0', 1969), ('1.2.19', 3)]
+  192.168.10.14   windows/10       [('Windows NT 10.0; rv:54.0', 2951), ('Microsoft-WNS/10.0', 66), ('Microsoft BITS/7.8', 37)]
+  192.168.10.15   windows/10       [('Windows NT 10.0; WOW64; rv:54.0', 1842), ('Microsoft-WNS/10.0', 63), ('Microsoft BITS/7.8', 16)]
+  192.168.10.16   linux/ubuntu16   [('X11; Ubuntu; Linux i686; rv:54.0', 1938), ('1.2.19', 3)]
+  192.168.10.17   linux/ubuntu14   [('X11; Ubuntu; Linux x86_64; rv:31.0', 1701)]
+  192.168.10.19   linux/ubuntu14   [('X11; Ubuntu; Linux i686; rv:31.0', 1473), ('1.0.1ubuntu2', 4)]
+  192.168.10.25   macos/unknown    [('Macintosh; Intel Mac OS X 10_5_8', 3929), ('unknown version', 20), ('Apple-PubSub/65.23', 3)]
+  192.168.10.5    windows/8.1      [('Windows NT 6.3; WOW64; rv:54.0', 1173), ('Windows NT 6.3; Win64; x64', 670), ('Microsoft-WNS/6.3', 57)]
+  192.168.10.50   linux/ubuntu16   [('1.2.19', 8), ('Python-urllib/3.5', 1)]
+  192.168.10.51   linux/ubuntu12   [('X11; Ubuntu; Linux i686; rv:31.0', 2533), ('Python-urllib/2.7', 1)]
+  192.168.10.8    windows/vista    [('Windows NT 6.0; WOW64; rv:52.0', 2117), ('<internal>', 1), ('Microsoft-CryptoAPI/6.0', 1)]
+  192.168.10.9    windows/7        [('Windows NT 6.1; WOW64; rv:54.0', 3172), ('Microsoft-CryptoAPI/6.1', 8), ('Java/1.8.0_121', 4)]

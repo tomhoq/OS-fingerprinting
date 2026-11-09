@@ -22,7 +22,9 @@ unknown ("macos/unknown", "linux/unspecified") are scored and name clusters at f
 
 --holdout host (default) holds out one host per fold; --holdout dataset holds out every host of
 the same dataset group (the two UNSW datasets are one group: same lab, same devices); --holdout family
-holds out every host of one OS family, so that family is unseen (the family-level novelty test). --tiers
+holds out every host of one OS family, so that family is unseen (the family-level novelty test); --holdout version
+holds out every host of one label (the version-level novelty test). --partition k2 clusters within family-key groups
+(option layout, TTL bucket, DF; read from the packet) and assigns only within a tuple's own group. --tiers
 keeps only those label tiers of a merged file (scripts/build_labeled.py); the main result uses A C.
 Outputs in --out:
   summary.txt          main tables at --main-scale
@@ -474,10 +476,28 @@ def merge_close(space, points, lab, eps):
     return np.array([-1 if l < 0 else roots.setdefault(find(int(l)), len(roots)) for l in lab])
 
 
-def fit_clusters(space, keys, counts, args, rng):
-    """HDBSCAN (+ merge) -> key -> cluster, core distance of every member key, number of clusters."""
+def fit_clusters(space, keys, counts, args, rng, table=None):
+    """HDBSCAN (+ merge) -> key -> cluster, core distance of every member key, number of clusters.
+    With --partition k2 (and the table), HDBSCAN runs separately inside each family-key group (SPEC 9.4.5);
+    the groups come from the packet alone (k2_key), never from labels."""
+    if getattr(args, "partition", "none") == "k2" and table is not None:
+        groups = defaultdict(list)
+        for i, k in enumerate(keys):
+            groups[k2_key(table.reps[int(k)])].append(i)
+        key_cluster, core, n = {}, {}, 0
+        for gi, g in enumerate(sorted(groups, key=repr)):       # fixed order and one generator per group:
+            idx = np.array(groups[g])                           # a group's clusters do not depend on the others
+            kc, cr, ng = _fit_one(space, keys[idx], counts[idx], args, np.random.default_rng([args.seed, gi]), True)
+            key_cluster.update({k: c + n for k, c in kc.items()})
+            core.update(cr)
+            n += ng
+        return key_cluster, core, n
+    return _fit_one(space, keys, counts, args, rng, False)
+
+
+def _fit_one(space, keys, counts, args, rng, single):
     points = fit_points(keys, counts, args, rng)
-    lab = space.hdbscan(points)
+    lab = space.hdbscan(points, single=single) if single else space.hdbscan(points)
     if space.eps > 0 and len(lab) and lab.max() > 0:
         lab = merge_close(space, points, lab, space.eps)
     ids = {}
@@ -487,6 +507,41 @@ def fit_clusters(space, keys, counts, args, rng):
             key_cluster[int(p_)] = ids.setdefault(int(l), len(ids))
     core = space.core_distances(points) if key_cluster else {}
     return key_cluster, {k: core[k] for k in key_cluster}, len(ids)
+
+
+def k2_text(k):
+    o, b, df = k
+    return (",".join(o) or "none", f"<={TTL_BUCKETS[b]}" if b < len(TTL_BUCKETS) else "?", "DF" if df else "no DF")
+
+
+def k2_key(rec):
+    """Family key K2 (SPEC 9.4.4): option layout, initial TTL bucket, DF. Read from the packet, label-free."""
+    s = rec["syn"]
+    return (tuple(x for x in (s.get("options") or []) if x != "EOL"), ttl_bucket(s.get("ttl")), bool(s.get("df")))
+
+
+def assign_within(space, keys, key_cluster, core, scales, table, args):
+    """assign(), restricted to members of the key's own K2 group with --partition k2 (no group: novel)."""
+    if getattr(args, "partition", "none") != "k2":
+        return assign(space, keys, key_cluster, core, scales)
+    kg = defaultdict(list)
+    for k in keys:
+        kg[k2_key(table.reps[int(k)])].append(int(k))
+    mg = defaultdict(dict)
+    for k, c in key_cluster.items():
+        mg[k2_key(table.reps[k])][k] = c
+    out, detail = {s: {} for s in scales}, {}
+    for g, ks in kg.items():
+        if not mg.get(g):
+            for s in scales:
+                out[s].update({k: -1 for k in ks})
+            detail.update({k: (-1, float("inf"), float("inf"), -1) for k in ks})
+            continue
+        o, d = assign(space, np.array(ks, dtype=np.int64), mg[g], core, scales)
+        for s in scales:
+            out[s].update(o[s])
+        detail.update(d)
+    return out, detail
 
 
 def cluster_hash(table, key_cluster):
@@ -504,7 +559,7 @@ def build_reference(space, table, ref_keys, ref_counts, ref_kc, args, model, aug
         space.eps, _ = auto_epsilon(space, model, table, ref_keys, args, aug_p)
     else:
         space.eps = float(args.epsilon)
-    ref_cluster, core, n_clusters = fit_clusters(space, ref_keys, ref_counts, args, np.random.default_rng(args.seed))
+    ref_cluster, core, n_clusters = fit_clusters(space, ref_keys, ref_counts, args, np.random.default_rng(args.seed), table)
     members = defaultdict(list)
     for k, c in ref_cluster.items():
         members[c].append(k)
@@ -775,11 +830,11 @@ def evaluate_featureset(table, E, host_label, host_group, methods, args, out, mo
             space.set_range(ref_keys)
         ref_cluster, core, n_clusters, ref_info, clustered = build_reference(space, table, ref_keys, ref_counts,
                                                                              ref_kc, args, model, aug_p)
-        by_scale, _ = assign(space, lab_keys, ref_cluster, core, args.scales)
+        by_scale, _ = assign_within(space, lab_keys, ref_cluster, core, args.scales, table, args)
         print(f"  [{fs}] {m}: epsilon {space.eps:.4f}, {n_clusters} reference clusters, "
               f"{1 - clustered / ref_total:.1%} of reference connections are noise", flush=True)
         novel_pool = Counter()
-        assign_rows = []
+        assign_rows, vpred = [], {}
         for scale in args.scales:
             kcl = by_scale[scale]
             for h in hosts:
@@ -808,6 +863,8 @@ def evaluate_featureset(table, E, host_label, host_group, methods, args, out, mo
                             out["confusion"][(m, fs, lv, level_label(label, lv), p)] += n
                         if lv == "family":
                             assign_rows += [(h, label, k, kcl[k], p, n) for (k, n), (p, _) in zip(test, preds)]
+                        else:
+                            vpred.update({(h, k): p for (k, _), (p, _) in zip(test, preds)})
                 if scale == args.main_scale:
                     for k, n in test:
                         if kcl[k] < 0:
@@ -819,7 +876,8 @@ def evaluate_featureset(table, E, host_label, host_group, methods, args, out, mo
                 names = apply_reference_names(names, ref_info)
                 write_clusters(args, m, fs, table, ref_kc, ref_cluster, comp, names, core, n_clusters, ref_info,
                                lab_named, space.eps)
-                write_assignments(args, m, fs, table, [(h, lab, k, c, p, n, names["family"][c] if c >= 0 else NOVEL)
+                write_assignments(args, m, fs, table, [(h, lab, k, c, p, n, names["family"][c] if c >= 0 else NOVEL,
+                                                        vpred.get((h, k), ""), names["version"][c] if c >= 0 else NOVEL)
                                                        for h, lab, k, c, p, n in assign_rows])
                 prov = Counter("lab" if c in lab_named else (ref_info[c]["provenance"] or UNNAMED)
                                for c in range(n_clusters))
@@ -849,7 +907,7 @@ def evaluate_featureset(table, E, host_label, host_group, methods, args, out, mo
         ref_strings = set(by_string)
         ref_info_s = reference_names(by_string, table, args.purity, args.ref_min_sources, args.ref_min_labeled)
         s_of = {int(k): ja4t(table.reps[k]) for k in lab_keys}
-        exact_rows = []
+        exact_rows, exact_v = [], {}
         for h in hosts:
             train, test, label, seen, n_h, uniq_h = folds[h]
             comp = defaultdict(Counter)
@@ -877,9 +935,11 @@ def evaluate_featureset(table, E, host_label, host_group, methods, args, out, mo
                 for p, n in preds:
                     out["confusion"][("exact", fs, lv, level_label(label, lv), p)] += n
                 if lv == "family":
-                    exact_rows += [(h, label, k, s_of[k] if s_of[k] in ref_strings else -1, p, n, "")
+                    exact_rows += [(h, label, k, s_of[k] if s_of[k] in ref_strings else -1, p, n, "", "", "")
                                    for (k, n), (p, _) in zip(test, preds)]
-        write_assignments(args, "exact", fs, table, exact_rows)
+                else:
+                    exact_v.update({(h, k): p for (k, _), (p, _) in zip(test, preds)})
+        write_assignments(args, "exact", fs, table, [r[:7] + (exact_v.get((r[0], r[2]), ""), "") for r in exact_rows])
         out["reference"][("exact", fs)] = {"clusters": len(ref_strings), "reference_connections": ref_total,
                                           "clusters_by_provenance": dict(Counter(i["provenance"] or "unnamed/lab"
                                                                                  for i in ref_info_s.values()))}
@@ -1027,9 +1087,11 @@ def write_assignments(args, m, fs, table, rows):
     path = os.path.join(args.out, f"assignments_{m}_{fs.replace('+', '_')}.csv")
     with open(path, "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["host", "label", "key", "cluster", "prediction", "cluster_name", "connections", "ja4t", "tuple"])
-        for h, label, k, c, p, n, cname in rows:
-            w.writerow([h, label, k, c, p, cname, n, ja4t(table.reps[k]), describe(table.reps[k])])
+        w.writerow(["host", "label", "key", "cluster", "prediction", "cluster_name", "connections", "ja4t", "tuple",
+                    "version_prediction", "cluster_version_name", "k2"])
+        for h, label, k, c, p, n, cname, vp, vname in rows:
+            w.writerow([h, label, k, c, p, cname, n, ja4t(table.reps[k]), describe(table.reps[k]), vp, vname,
+                        " / ".join(k2_text(k2_key(table.reps[k])))])
 
 
 def load_model(path, test_path):
@@ -1249,8 +1311,12 @@ def main():
     ap.add_argument("--max-fit", type=int, default=100000, help="max points per HDBSCAN fit")
     ap.add_argument("--max-block", type=int, default=4000, help="max points per Gower block (memory)")
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--holdout", choices=["host", "dataset", "family"], default="host",
-                    help="what one fold holds out: a host, all hosts of its dataset group, or all hosts of its OS family")
+    ap.add_argument("--holdout", choices=["host", "dataset", "family", "version"], default="host",
+                    help="what one fold holds out: a host, all hosts of its dataset group, of its OS family, or of its "
+                         "label (version)")
+    ap.add_argument("--partition", choices=["none", "k2"], default="none",
+                    help="k2: cluster the reference separately inside each family-key group (options, TTL bucket, DF) "
+                         "and assign only within a key's own group (SPEC 9.4.5)")
     ap.add_argument("--tiers", nargs="+", help="keep only these label tiers (records with a 'tier' field), e.g. A C")
     ap.add_argument("--clusters-only", action="store_true",
                     help="build and describe the reference clusters (encoder, gower) without labels, then stop")
@@ -1283,7 +1349,8 @@ def main():
         meta_h = {"dataset": dataset_group(r.get("dataset")), "tier": r.get("tier", "A")}
         if host_meta.setdefault(r["host"], meta_h) != meta_h:
             sys.exit(f"host {r['host']} is in two dataset groups or tiers: {host_meta[r['host']]} and {meta_h}")
-    host_group = {h: {"host": h, "dataset": m["dataset"], "family": level_label(host_label[h], "family")}[args.holdout]
+    host_group = {h: {"host": h, "dataset": m["dataset"], "family": level_label(host_label[h], "family"),
+                      "version": host_label[h]}[args.holdout]
                   for h, m in host_meta.items()}
     if retrans.dropped:
         print(f"dropped {retrans.dropped} late SYN retransmissions from the test file")

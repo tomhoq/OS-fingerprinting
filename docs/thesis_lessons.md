@@ -304,6 +304,91 @@ limit is not binding. Report strict and +hints scores side by side; the hint lim
 chosen on validation only. Evidence: `results/final/*/hints_*.csv`, `results/final/hint_thresholds.json`, notebook
 section 9.
 
+**E22. Family coverage comes from dropping the fields that vary between versions, not from an embedding.** Exact matching
+on option layout + initial TTL + DF (K2, chosen on CIC only before scoring the test sets; post-freeze, SPEC 9.4.4) names
+0.998 of the test connections with accuracy 1.000 (host holdout) and keeps 0.997 when a whole dataset is held out, where
+JA4T keeps 0.031 and the encoder 0.14 (0.44 hinted). It matches p0f and the random forest on known families and, unlike
+the random forest, names no held-out family. Window and MSS are what fragment a family across versions and networks.
+Adding TTL and DF also protects the reference: JA4T would name 23% of the reference as an OS (scanner SYNs with
+Windows-like window and options), K2 14%, K3 (no DF) 33%; no key names zmap / masscan / Mirai traffic. The one host left
+unnamed is the IoT-23 Linux without timestamps (a layout no other labeled host has; p0f has a signature for it). Weakness:
+three labeled families that already differ in TTL and layout make the unseen-family test easy; an OS sharing a known
+layout would be named. Implication: a two-level design, coarse key for the family and encoder clusters for the version
+and for new stacks within a family. Evidence: `results/final/coarse_select`, `results/final/coarse_AC_*`, notebook
+section 11.
+
+**E23. The family base key has been stable for about two decades; what changes between versions is window, scale and MSS.**
+Every labeled version sends its family's base key (options / initial TTL / DF) in 97.4-100% of connections: Linux
+`MSS,SACK,TS,NOP,WS / 64 / DF` from Ubuntu 12.04 (2012) to Ubuntu 26.04 and Fedora 44 (2026), Android included; Windows
+`MSS,NOP,WS,NOP,NOP,SACK / 128 / DF` from Vista (2007) to Server 2025 (98.9%); Apple `MSS,NOP,WS,NOP,NOP,TS,SACK / 64 / DF`
+from the 2016-17 captures (iOS, macOS) to macOS 26 (2025). p0f.fp (2012) already holds the same three layouts with
+wildcarded window and scale (its generic "Linux 2.2.x-3.x" signature is the Linux base key), so a 2012 database still
+matches 2025-26 stacks on these fields. Variants come from an added or removed option (timestamps on Server 2025: 1.1%;
+TCP Fast Open; timestamps off on an IoT Linux) or a cleared DF: 2-6 small keys per family. Android and iOS share the
+Linux and Apple keys (their kernels); telling them from desktops needs window and scale, i.e. the second level.
+Argument: the family database needs updating only for variants; versions need new data. Gaps: no Windows 11 desktop
+and no recent Android phone captured; lab hosts are default installs.
+MAWI does not reproduce client OS market share, nor should it: among non-scanning SYNs to ports 80/443 that get a family,
+MAWI 2026 is 77% Linux / 10% Windows / 14% Apple (82 / 8 / 10% of sources) against StatCounter October 2026 page views of
+27 / 36 / 37% (Japan) and 47 / 29 / 24% (worldwide; Android counted as Linux, iOS as Apple). MAWI 2017 was 34 / 27 / 39%.
+A transit link carries servers, bots, cloud hosts and NATed clients, and browsers increasingly use QUIC (UDP), which a TCP
+SYN method does not see (consistent with 80/443 SYNs halving from 2017 to 2026; not measured). Only 57% of the 2026 80/443
+SYNs get a family; the largest unnamed key is the Windows layout with TTL 64 and no DF (42% of the unnamed, 1,320
+sources): Windows behind a box that rewrites TTL and DF, or crafted tools. That is the one place where the TTL / DF part of
+the key is not stable. Evidence: `results/final/coarse_keys/`, notebook section 12; StatCounter
+(gs.statcounter.com/os-market-share, .../all/japan, retrieved 2026-11-06).
+
+**E24. Clustering within the family key changes nothing: the clusters already respect it, and versions are limited by
+the data, not the clustering.** With `--partition k2` (HDBSCAN inside each options / TTL / DF group), version results
+on CIC equal the unpartitioned run to about 45 of 51,000 connections (encoder A1+A2+B: set size 2.884 -> 2.882,
+accuracy 0.9996 both); Gower is identical. Without partitioning, no A1+A2 or A1+A2+B cluster spans two K2 groups (A1,
+which has no TTL / DF, has 2; A1+B has 1), so the partition is close to a no-op. The pre-registered rule (SPEC 9.4.5)
+is met only by this rounding-level change for encoder A1+B / A1+A2+B; read as "no material effect", the partition is
+not adopted. Leave-one-version-out separates the two cases: a held-out version whose tuple differs from every other
+version's is not mislabeled in 98-100% of CIC connections (unnamed, sometimes novel) and 72-100% of test connections
+(encoder A1+A2+B: 0.1% named wrong; Gower A1+A2+B: 19%); a held-out version with a tuple identical to another's (91%
+of CIC, 34-59% of test connections) gets that version's name in 98-100%, which no method on these fields can avoid.
+Device class works when seen: Android phones get `linux/android` (89-95% encoder, 100% exact), and once Android is held
+out they come out unnamed, never as desktop Linux; the one iPhone is unnamed (97%), never "macOS". macOS 15 and 26
+send identical A1 tuples and are named as each other. Evidence: `results/final/AC_{host,version}{,_k2}/`, notebook
+section 13.
+
+**E25. In CIC-IDS2017 the application layer carries OS version mostly through self-declared strings and installed
+software, not through the stack.** Monday, the 12 labeled hosts, full payload (read-only check, nothing in the tool uses
+it). SSH: all 11 client hosts send `SSH-2.0-JSCH-0.1.51` (the Java library of CIC's traffic generator), so there is no
+OS signal; the one real stack is the server 192.168.10.50 (`OpenSSH_7.2p2 Ubuntu-4ubuntu2.2`, i.e. Ubuntu 16.04
+exactly). TLS: the largest ClientHello fingerprint (25,615 connections) is Firefox 54, sent by Ubuntu 16 and Windows 7,
+8.1 and 10 alike (Firefox carries its own TLS library); Ubuntu 12 and 14 share Firefox 31; only Windows' own TLS
+(8.1, a little 10) is version-specific. Leave-one-host-out, a single forced answer per fingerprint, on seen versions
+(Ubuntu 14 / 16, Windows 10): TCP SYN tuple right 0.01, TLS 0.11, TCP + TLS 0.63. The 0.63 comes from which browser
+each lab image had installed, not from the OS. HTTP User-Agents state the Windows version outright (`Windows NT
+10.0 / 6.3 / 6.1 / 6.0`, `Microsoft-WNS/10.0`), which is a label rather than a fingerprint. Consistent with the
+literature: Anderson and McGrew (2017) reach 97.5% on minor versions only with TLS + HTTP over many sessions per host
+(TCP/IP alone: about 55-62%); Fan et al. (2019): 84.7% with TLS + flow statistics against 54.7% with TCP only, under
+session-level cross-validation (the same hosts in training and test), on mostly mobile versions, with Linux as a single
+class. Evidence: `results/final/l7_check/` (`summary.txt`, `cic_l7.py`, `report.py`).
+
+**E26. A supervised classifier's confidence goes the wrong way at version level, so a reject option cannot make it
+open-set.** Random forest (A1+A2+B, as in evaluate.py) with "unknown" below a top-class probability t. Seen versions
+(one host held out): CIC right 0.39 at t = 0 (Ubuntu 14 hosts all called Ubuntu 16, Windows 10 mostly 7 or 8.1),
+because identical tuples split the vote; the top probability is only 0.4-0.6 even when right, so at t = 0.6 the
+answered 24% are all wrong and at t = 0.8 nothing is answered. Unseen versions (whole version held out): the
+look-alike version has no competitor, so random forest is confident when wrong (Fedora 44 -> Ubuntu 26.04 at 1.00,
+macOS 26 -> macOS 15 at 0.93, Server 2022 -> 2019 at 0.93); at t = 0.8, 43% of test connections still get a wrong
+version. The clustering methods leave 66% of those connections unnamed (encoder A1+A2+B). Evidence:
+`results/final/rf_version/` (`rf_version.py`, `rf_version.json`).
+
+**E27. SYN-only spoofing is detected by the handshake features, not by the embedding; an exact lookup does the same at
+lower cost.** Final setup, one host held out, 2,000 connections per host and scenario. SYN-only spoof (SYN rewritten,
+kernel ACK kept) flagged, CIC / test: K2 + encoder 0.99 / 0.98, K2 + exact lookup of the A1+A2+B tuple 0.99 / 0.97,
+Gower A1+A2+B 0.59 / 0.64, K2 + TTL rule 0.72 / 0.59. p0f, exact JA4T, random forest and K2 alone are fooled 100%.
+Real (undistorted) traffic flagged: lookup 0.016 / 0.157 against K2 + encoder 0.176 / 0.36 (the encoder flags known
+tuples that sit in unnamed clusters); TTL rule 0.000 / 0.007. The TTL rule catches only spoofs that change the initial
+TTL (Windows against Linux or macOS: 0.97-0.99; Linux against macOS: 0.00). Full spoof (SYN and ACK rewritten): every
+method fooled (0.85-1.00). Shares are per host, then pooled. Not tested yet: whether the lookup's flags on path
+changes (MSS clamping, TTL hops) cost more than the encoder's tolerance, which is the one place the embedding could
+still help. Evidence: `results/final/spoof_AC/`, notebook section 14.
+
 ## F. Visualisation
 
 **F1. A 2-D projection of the reference shows scanners, not stacks.** PC1 carries 88% of the variance (essentially

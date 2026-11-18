@@ -1,0 +1,16 @@
+330,048 frames read, 154,486 TCP packets from 1 hosts -> D:\Documents\new-method\results\final\p0f_realpcap\work\debian12-a.pcap
+debian12-a: p0f run on data/test/lab/raw/debian12-a/capture.pcap
+144,467 frames read, 66,376 TCP packets from 1 hosts -> D:\Documents\new-method\results\final\p0f_realpcap\work\fedora44-a.pcap
+fedora44-a: p0f run on data/test/lab/raw/fedora44-a/capture.pcap
+1,113,093 frames read, 185,154 TCP packets from 1 hosts -> D:\Documents\new-method\results\final\p0f_realpcap\work\macos15-a.pcap
+macos15-a: p0f run on data/test/lab/raw/macos15-a/capture.pcap
+1,707,003 frames read, 232,671 TCP packets from 1 hosts -> D:\Documents\new-method\results\final\p0f_realpcap\work\macos26-a.pcap
+macos26-a: p0f run on data/test/lab/raw/macos26-a/capture.pcap
+342,151 frames read, 166,287 TCP packets from 1 hosts -> D:\Documents\new-method\results\final\p0f_realpcap\work\server2019-a.pcap
+server2019-a: p0f run on data/test/lab/raw/server2019-a/capture.pcapng
+333,461 frames read, 162,390 TCP packets from 1 hosts -> D:\Documents\new-method\results\final\p0f_realpcap\work\server2022-a.pcap
+server2022-a: p0f run on data/test/lab/raw/server2022-a/capture.pcapng
+221,907 frames read, 104,902 TCP packets from 1 hosts -> D:\Documents\new-method\results\final\p0f_realpcap\work\server2025-a.pcap
+server2025-a: p0f run on data/test/lab/raw/server2025-a/capture.pcapng
+603,693 frames read, 237,263 TCP packets from 1 hosts -> D:\Documents\new-method\results\final\p0f_realpcap\work\ubuntu2604-a.pcap
+ubuntu2604-a: p0f run on data/test/lab/raw/ubuntu2604-a/capture.pcap

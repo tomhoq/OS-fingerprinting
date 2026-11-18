@@ -1,0 +1,48 @@
+ACK window (bytes, scaled) in the client's handshake ACK, per version (tiers A C)
+version                hosts  conns dist        p5    median       p95 ACK/SYN  top values
+linux/android              3  16870    5    65,535    87,616    87,616    1.34  87616:94%; 65535:6%; 93440:0%
+linux/debian12             1   6038    2    64,256    64,256    64,256    1.00  64256:100%; 64240:0%
+linux/fedora44             1   2348    2    64,256    64,256    64,256    1.00  64256:100%; 64240:0%
+linux/ubuntu12             1   9477    2    29,200    29,312    29,312    1.00  29312:92%; 29200:8%
+linux/ubuntu14             2  13173    4    29,200    29,312    29,312    1.00  29312:92%; 29200:8%; 32128:0%
+linux/ubuntu16             3  20137    3    29,200    29,312    29,312    1.00  29312:93%; 29200:7%; 32128:0%
+linux/ubuntu26.04          1   6820    2    64,256    64,256    64,256    1.00  64256:100%; 64240:0%
+macos/ios                  1     36    2   131,744   131,744   262,144    2.01  131744:56%; 262144:44%
+macos/macos15              1   5030   18   131,392   131,776   132,480    2.01  131776:35%; 131392:19%; 131904:13%
+macos/macos26              1   3975   20   131,392   131,776   132,480    2.01  131776:34%; 131392:21%; 131648:12%
+windows/10                 2  17284   15    64,240    65,536    66,048    8.00  65536:68%; 66048:16%; 64240:14%
+windows/7                  1   9912   12    64,240    65,536    66,048    8.00  65536:70%; 64240:15%; 66048:13%
+windows/8.1                1  20363   15    64,240    65,536    66,048    8.00  65536:75%; 64240:14%; 66048:8%
+windows/server2019         1   6739   16   262,656 2,100,992 2,108,160   32.71  2100992:43%; 2102272:11%; 2097408:10%
+windows/server2022         1   5385    8   262,144   262,400   263,424    4.08  262400:45%; 262656:19%; 263424:13%
+windows/server2025         1   3527    5    65,280    65,280    65,280    1.00  65280:99%; 2816:1%; 65535:0%
+windows/vista              1   8491   22    64,240    65,700    66,240    8.02  65700:68%; 66240:14%; 64240:12%
+
+Exact signature for the version (key -> majority version), connection level
+holdout: table from the other hosts, scored on the held-out host; in-sample: table from all hosts
+scope                              protocol  key     right  wrong no match
+all hosts                          in-sample SYN     0.630  0.370    0.000
+all hosts                          in-sample SYN+hs  0.668  0.332    0.000
+all hosts                          holdout   SYN     0.116  0.760    0.123
+all hosts                          holdout   SYN+hs  0.117  0.700    0.183
+versions with 2+ hosts             in-sample SYN     0.556  0.444    0.000
+versions with 2+ hosts             in-sample SYN+hs  0.626  0.374    0.000
+versions with 2+ hosts             holdout   SYN     0.266  0.734    0.000
+versions with 2+ hosts             holdout   SYN+hs  0.267  0.732    0.001
+versions with 1 host               in-sample SYN     0.688  0.312    0.000
+versions with 1 host               in-sample SYN+hs  0.700  0.300    0.000
+versions with 1 host               holdout   SYN     0.000  0.781    0.219
+versions with 1 host               holdout   SYN+hs  0.000  0.675    0.325
+
+Holdout per host, versions with 2+ hosts (right / wrong / no match)
+version            host              conns           SYN                   SYN+hs       
+linux/android      unsw-android-phone-1    327   1.00 / 0.00 / 0.00     1.00 / 0.00 / 0.00
+linux/android      unsw-android-phone-2   1991   1.00 / 0.00 / 0.00     1.00 / 0.00 / 0.00
+linux/android      unsw-galaxy-tab   15870   1.00 / 0.00 / 0.00     1.00 / 0.00 / 0.00
+linux/ubuntu14     192.168.10.17      7726   0.00 / 1.00 / 0.00     0.00 / 1.00 / 0.00
+linux/ubuntu14     192.168.10.19      5578   0.00 / 1.00 / 0.00     0.00 / 1.00 / 0.00
+linux/ubuntu16     192.168.10.12     11255   0.00 / 1.00 / 0.00     0.00 / 1.00 / 0.00
+linux/ubuntu16     192.168.10.16      8821   0.00 / 1.00 / 0.00     0.00 / 1.00 / 0.00
+linux/ubuntu16     192.168.10.50       262   1.00 / 0.00 / 0.00     1.00 / 0.00 / 0.00
+windows/10         192.168.10.14     10541   0.00 / 1.00 / 0.00     0.00 / 1.00 / 0.00
+windows/10         192.168.10.15      6954   0.00 / 1.00 / 0.00     0.01 / 0.99 / 0.00

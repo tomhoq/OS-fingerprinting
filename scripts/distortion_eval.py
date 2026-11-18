@@ -27,6 +27,8 @@ Post-freeze additions (2026-11-06; SPEC 9.4.6), all on the A1+A2+B table so ever
                     rule_lookup: K2 family, flagged when the exact A1+A2+B tuple was never seen (training hosts or
                     reference): an embedding-free consistency check on the same features
           k2enc     k2+encoder: K2 family, flagged when the encoder (A1+A2+B) does not name the same family
+                    (+ k2+enc_strict: only when it names another family; k2+enc_lookup: only if the tuple is also unseen)
+                    (+ k2+enc_anchor: k2+enc_lookup, with training hosts' unclustered tuples as anchors within epsilon)
 """
 import argparse
 import csv
@@ -180,7 +182,7 @@ def main():
         print("p0f done", flush=True)
 
     host_label_all = dict(host_label)
-    enc_names, enc_kcl = {}, None
+    enc_names, enc_kcl, enc_anchor = {}, None, {}
     for fs in fsets:
         table = ev.Table(recs + ref + drecs, fs)
         E = embed_records(model, table.reps, *MASK_CONFIGS[fs])
@@ -217,6 +219,20 @@ def main():
                 names = ev.apply_reference_names(names, ref_info)
                 if m == "encoder" and fs == "A1+A2+B":
                     enc_names[h] = names["family"]
+                    # anchors (post-freeze, 2026-11-18): training hosts' tuples in no named cluster, each named by its
+                    # own labels; consulted only when the reference clusters give no name, within epsilon
+                    unnamed = lambda k: kcl[k] < 0 or names["family"][kcl[k]] in (ev.UNNAMED, ev.MIXED)  # noqa: E731
+                    alab = defaultdict(Counter)
+                    for k, hh, n in lrows:
+                        if hh != h and unnamed(k):
+                            alab[k][fam_of[hh]] += n
+                    afam = {k: ev.name_from_counts(c, a.purity, "family") for k, c in alab.items()}
+                    akeys = np.array([k for k, f in afam.items() if f in FAMS], dtype=np.int64)
+                    qkeys = sorted({k for g in groups_of[h] for k, _ in drows[g] if unnamed(k)})
+                    enc_anchor[h] = {}
+                    if len(akeys) and qkeys:
+                        idx, d = space.nearest(np.array(qkeys, dtype=np.int64), akeys)
+                        enc_anchor[h] = {k: afam[int(akeys[i])] for k, i, dd in zip(qkeys, idx, d) if dd <= space.eps}
                 for g in groups_of[h]:
                     flagged = [(k, n) for k, n in drows[g] if kcl[k] < 0 or names["family"][kcl[k]] == ev.UNNAMED]
                     near = ev.closest_known(space, [k for k, _ in flagged], ref_cluster, names, a.hint_max)
@@ -227,7 +243,7 @@ def main():
             print(f"[{fs}] {m}: epsilon {space.eps:.4f}, {n_cl} clusters", flush=True)
         if fs == "A1+A2+B" and {"coarse", "rules", "k2enc"} & set(a.methods):
             coarse_methods(a, table, ref_keys, lrows, drows, hosts, host_label_all, fam_of, groups_of, record,
-                           enc_names, enc_kcl)
+                           enc_names, enc_kcl, enc_anchor)
         if "exact" in a.methods and fs == "A1":
             ref_strings = {ev.ja4t(table.reps[k]) for k in ref_keys}
             for h in hosts:
@@ -273,7 +289,8 @@ def main():
 FAMS = ("linux", "windows", "macos")
 
 
-def coarse_methods(a, table, ref_keys, lrows, drows, hosts, host_label, fam_of, groups_of, record, enc_names, enc_kcl):
+def coarse_methods(a, table, ref_keys, lrows, drows, hosts, host_label, fam_of, groups_of, record, enc_names, enc_kcl,
+                   enc_anchor=None):
     """K2 family (coarse_key.py, exact match on options / TTL bucket / DF) and the consistency checks on top of it."""
     k2 = {}
 
@@ -316,6 +333,15 @@ def coarse_methods(a, table, ref_keys, lrows, drows, hosts, host_label, fam_of, 
                 en = enc_names[h]
                 ef = lambda k: en[enc_kcl[k]] if enc_kcl[k] >= 0 else ev.NOVEL  # noqa: E731
                 record("k2+encoder", "A1+A2+B", g, [(ev.NOVEL if f in FAMS and ef(k) != f else f, n) for k, f, n in base])
+                # variants (post-freeze, 2026-11-13): fewer false flags from unnamed clusters
+                record("k2+enc_strict", "A1+A2+B", g,          # flag only when the encoder names another family
+                       [(ev.NOVEL if f in FAMS and ef(k) in FAMS and ef(k) != f else f, n) for k, f, n in base])
+                record("k2+enc_lookup", "A1+A2+B", g,          # flag only when the tuple is unseen AND the encoder disagrees
+                       [(ev.NOVEL if f in FAMS and k not in seen_full and ef(k) != f else f, n) for k, f, n in base])
+                anc = (enc_anchor or {}).get(h, {})
+                efa = lambda k: ef(k) if ef(k) in FAMS else anc.get(k, ef(k))  # noqa: E731  (anchors only as fallback)
+                record("k2+enc_anchor", "A1+A2+B", g,          # as k2+enc_lookup, plus training-host anchors
+                       [(ev.NOVEL if f in FAMS and k not in seen_full and efa(k) != f else f, n) for k, f, n in base])
     print("coarse / rules / k2+encoder done", flush=True)
 
 
@@ -328,7 +354,8 @@ def write_summary(rows, a):
             agg[key][k] += r[k]
     methods = [("p0f", "p0f.fp"), ("exact", "A1"), ("gower", "A1"), ("gower", "A1+A2+B"), ("encoder", "A1"),
                ("encoder", "A1+A2"), ("encoder", "A1+B"), ("encoder", "A1+A2+B"), ("rf", "A1+A2+B"),
-               ("coarse", "K2"), ("rule_ttl", "K2+B"), ("rule_lookup", "A1+A2+B"), ("k2+encoder", "A1+A2+B")]
+               ("coarse", "K2"), ("rule_ttl", "K2+B"), ("rule_lookup", "A1+A2+B"), ("k2+encoder", "A1+A2+B"),
+               ("k2+enc_strict", "A1+A2+B"), ("k2+enc_lookup", "A1+A2+B"), ("k2+enc_anchor", "A1+A2+B")]
     methods = [m for m in methods if any(r["method"] == m[0] and r["features"] == m[1] for r in rows)]
     order = ["none"] + [s[0] for s in dist.scenarios()]
     lines = ["Distortion experiment (family level, pooled over held-out hosts). Cells: correct / fooled / flagged",

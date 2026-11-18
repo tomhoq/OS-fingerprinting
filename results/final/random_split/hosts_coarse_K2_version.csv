@@ -1,0 +1,24 @@
+method,features,level,scale,host,label,seen,n,unique_tuples,assigned,correct,mixed,unnamed,ref_labeled,set_size,flagged_hintable,hinted,hint_correct,verdict,verdict_ok,single,dataset
+coarse K2,coarse K2,version,,192.168.10.9,windows/7,True,9994,,9994,9994,0,0,0,59964,0,0,0,windows/{10|7|8.1|server2019|server2022|vista},True,1665.6666666666672,cic-ids2017
+coarse K2,coarse K2,version,,192.168.10.12,linux/ubuntu16,True,11255,,11255,11255,0,0,0,67530,0,0,0,linux/{android|debian12|ubuntu12|ubuntu14|ubuntu16|ubuntu26.04},True,1875.8333333333335,cic-ids2017
+coarse K2,coarse K2,version,,192.168.10.17,linux/ubuntu14,True,7726,,7726,7726,0,0,0,46356,0,0,0,linux/{android|debian12|ubuntu12|ubuntu14|ubuntu16|ubuntu26.04},True,1287.6666666666667,cic-ids2017
+coarse K2,coarse K2,version,,192.168.10.50,linux/ubuntu16,True,262,,262,262,0,0,0,1572,0,0,0,linux/{android|debian12|ubuntu12|ubuntu14|ubuntu16|ubuntu26.04},True,43.66666666666667,cic-ids2017
+coarse K2,coarse K2,version,,192.168.10.19,linux/ubuntu14,True,5578,,5578,5578,0,0,0,33468,0,0,0,linux/{android|debian12|ubuntu12|ubuntu14|ubuntu16|ubuntu26.04},True,929.6666666666664,cic-ids2017
+coarse K2,coarse K2,version,,192.168.10.14,windows/10,True,10541,,10541,10541,0,0,0,63246,0,0,0,windows/{10|7|8.1|server2019|server2022|vista},True,1756.8333333333333,cic-ids2017
+coarse K2,coarse K2,version,,192.168.10.16,linux/ubuntu16,True,8821,,8821,8821,0,0,0,52926,0,0,0,linux/{android|debian12|ubuntu12|ubuntu14|ubuntu16|ubuntu26.04},True,1470.1666666666667,cic-ids2017
+coarse K2,coarse K2,version,,192.168.10.5,windows/8.1,True,20524,,20524,20524,0,0,0,123144,0,0,0,windows/{10|7|8.1|server2019|server2022|vista},True,3420.666666666665,cic-ids2017
+coarse K2,coarse K2,version,,192.168.10.51,linux/ubuntu12,True,9559,,9559,9559,0,0,0,57354,0,0,0,linux/{android|debian12|ubuntu12|ubuntu14|ubuntu16|ubuntu26.04},True,1593.1666666666665,cic-ids2017
+coarse K2,coarse K2,version,,192.168.10.8,windows/vista,True,8673,,8673,8673,0,0,0,52028,0,0,0,windows/{10|7|8.1|server2019|server2022|vista},True,1447.1666666666663,cic-ids2017
+coarse K2,coarse K2,version,,192.168.10.15,windows/10,True,6954,,6954,6954,0,0,0,41724,0,0,0,windows/{10|7|8.1|server2019|server2022|vista},True,1159.0000000000007,cic-ids2017
+coarse K2,coarse K2,version,,unsw-galaxy-tab,linux/android,True,15870,,15869,15869,0,1,0,95214,0,0,0,linux/{android|debian12|ubuntu12|ubuntu14|ubuntu16|ubuntu26.04},True,2644.8333333333335,unsw
+coarse K2,coarse K2,version,,unsw-android-phone-2,linux/android,True,1991,,1991,1991,0,0,0,11946,0,0,0,linux/{android|debian12|ubuntu12|ubuntu14|ubuntu16|ubuntu26.04},True,331.8333333333332,unsw
+coarse K2,coarse K2,version,,unsw-iphone,macos/ios,True,39,,38,0,0,0,0,76,0,0,0,macos/{macos15|macos26},False,0,unsw
+coarse K2,coarse K2,version,,unsw-android-phone-1,linux/android,True,327,,327,327,0,0,0,1962,0,0,0,linux/{android|debian12|ubuntu12|ubuntu14|ubuntu16|ubuntu26.04},True,54.49999999999999,unsw
+coarse K2,coarse K2,version,,debian12-a,linux/debian12,True,6056,,6056,6056,0,0,0,36336,0,0,0,linux/{android|debian12|ubuntu12|ubuntu14|ubuntu16|ubuntu26.04},True,1009.3333333333334,lab
+coarse K2,coarse K2,version,,fedora44-a,linux/fedora44,True,2351,,2350,8,0,0,0,14068,0,0,0,linux/{android|debian12|ubuntu12|ubuntu14|ubuntu16|ubuntu26.04},False,4.0,lab
+coarse K2,coarse K2,version,,macos15-a,macos/macos15,True,5219,,5217,5217,0,0,0,10434,0,0,0,macos/{macos15|macos26},True,2608.5,lab
+coarse K2,coarse K2,version,,macos26-a,macos/macos26,True,4144,,4142,4142,0,0,0,8284,0,0,0,macos/{macos15|macos26},True,2071.0,lab
+coarse K2,coarse K2,version,,server2019-a,windows/server2019,True,6791,,6791,6790,0,0,0,40742,0,0,0,windows/{10|7|8.1|server2019|server2022|vista},True,1131.6666666666667,lab
+coarse K2,coarse K2,version,,server2022-a,windows/server2022,True,5424,,5424,5424,0,0,0,32504,0,0,0,windows/{10|7|8.1|server2019|server2022|vista},True,907.333333333333,lab
+coarse K2,coarse K2,version,,server2025-a,windows/server2025,True,3528,,3528,40,0,0,0,21008,0,0,0,windows/{10|7|8.1|server2019|server2022|vista},False,20.0,lab
+coarse K2,coarse K2,version,,ubuntu2604-a,linux/ubuntu26.04,True,6835,,6835,6835,0,0,0,40942,0,0,0,linux/{android|debian12|ubuntu12|ubuntu14|ubuntu16|ubuntu26.04},True,1144.8333333333333,lab

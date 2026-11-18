@@ -157,7 +157,8 @@ def main():
             sn = sum(sv[f] for f in FAMS)
             res[v] = {"connections": tot, "named": named / tot if tot else None,
                       "by_connection": {f: c[f] / named for f in FAMS} if named else None,
-                      "named_sources": sn, "by_source": {f: sv[f] / sn for f in FAMS} if sn else None}
+                      "named_sources": sn, "by_source": {f: sv[f] / sn for f in FAMS} if sn else None,
+                      "sources": sum(sv.values())}      # all sources, incl. those whose most frequent key is not named
         mawi[lbl] = res
         print(lbl, json.dumps(res["web"]))
     json.dump(mawi, open(os.path.join(a.out, "mawi_share.json"), "w"), indent=1)

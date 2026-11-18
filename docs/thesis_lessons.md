@@ -389,6 +389,81 @@ method fooled (0.85-1.00). Shares are per host, then pooled. Not tested yet: whe
 changes (MSS clamping, TTL hops) cost more than the encoder's tolerance, which is the one place the embedding could
 still help. Evidence: `results/final/spoof_AC/`, notebook section 14.
 
+**E28. A random per-connection split measures recognising known devices: it removes the family coverage gap and
+inflates version scores where the device carries its own tuple, but cannot beat the version ceiling.** Five random
+folds over connections, same reference, naming and scoring as the host holdout. Family named (CIC / test): exact
+0.71 / 0.80 -> 1.00 / 1.00, encoder A1+A2+B 0.69 / 0.66 -> 0.99 / 0.90, Gower 0.69 / 0.73 -> 1.00 / 0.99; K2 and
+random forest already about 1.00 under the host holdout. Accuracy among named stays 1.000. So the unnamed share under
+the host holdout is entirely devices whose tuple no other device sends. Version, single answer (random forest, or
+one version picked from a cluster's set): CIC 0.46 (encoder 0.41, exact 0.39), the same as with the host holdout,
+because Ubuntu 12/14/16 and Windows 7/8.1/10 send identical tuples; test 0.86 (encoder 0.79, exact 0.74), up from
+about 0 for unseen versions, because each lab VM's version is its only host and partly its own tuple. Over all hosts
+random forest reaches 0.61, the version ceiling (0.61-0.67). High version accuracy under random splits in the
+literature (Fan et al. 2019: 10-fold over sessions) is therefore partly device recognition. Evidence:
+`results/final/random_split/`, notebook section 15.
+
+**E29. The encoder's value is tolerance to path changes: the exact lookup flags clamped real traffic, the encoder does
+not.** Same setup as E27, real traffic distorted on its path (no spoof), share of connections flagged, CIC / test.
+MSS clamping (middlebox or tunnel, 1200-1440): lookup 0.90 / 0.91 against undistorted 0.016 / 0.157; K2 + encoder
+0.21 / 0.36 against 0.18 / 0.36 (unchanged on test; the only rise is tunnel 1200, where 0.48 of all hosts are
+flagged). IP ID rewriting: lookup 0.08 / 0.74, K2 + encoder 0.18 / 0.44. TTL hops (5-30): no method changes, since the key
+holds the initial-TTL bucket and the SYN-to-ACK TTL change. K2 alone, the TTL rule and p0f are unaffected by every
+path change (flags 0-0.7%), but K2 alone and p0f cannot see a SYN-only spoof. So the choice is a trade-off on
+the same features: the lookup has fewer false flags on unchanged traffic (0.016 / 0.157 against 0.18 / 0.36) but
+mistakes most clamped connections for spoofs; K2 + encoder keeps a constant, higher false-flag rate that path changes
+barely move, and detects SYN-only spoofs equally well (0.99 / 0.98). Its constant cost comes from known tuples in
+unnamed clusters, not from the distortions. Evidence: `results/final/path_AC/`, notebook section 14.
+
+**E30. The encoder detects spoofs as "not in a named cluster of this family", never as "looks like another family";
+combining it with the lookup keeps its tolerance and the lookup's low false-flag rate.** Same setup as E27/E29
+(`results/final/flag_variants_AC/`), CIC / test. Flagging only when the encoder names a *different* family
+(k2+enc_strict) catches 0.00 / 0.00 of SYN-only spoofs: a spoofed tuple (one OS's SYN, another kernel's handshake)
+never lands in a cluster named for the true family; it falls in noise or unnamed clusters. Flagging only when the tuple
+is unseen AND the encoder disagrees (k2+enc_lookup, chosen on CIC): SYN-only spoofs 0.99 / 0.97, normal traffic
+0.016 / 0.155 (encoder alone 0.18 / 0.36), MSS clamping 0.21 / 0.34 (lookup alone 0.90 / 0.91), IP ID rewriting
+0.04 / 0.26 (0.18 / 0.44 and 0.08 / 0.74). It is at least as good as both on every scenario. The remaining 15.5% on
+test hosts are lab tuples seen nowhere and in no named cluster: a genuinely new stack and a spoof look the same to
+any check built on what has been seen.
+
+**E31. The handshake ACK window is semi-stable: fixed for Linux, a narrow band for Windows and macOS, and different
+between Windows Server builds whose SYNs are identical. It causes false flags, not missed spoofs.** The window in the
+client's handshake ACK (scaled) is the connection's first receive-buffer advertisement: OS default, buffer settings and
+application, not a fixed constant like the SYN window. Per host (labeled data, tiers A C): Linux, Android and IoT
+send 1-5 values, one at 90-100% (the SYN window rounded to the scale step: 64240 -> 64,256, 29200 -> 29,312);
+Windows 7-10 / Vista 12-22 values within 64-66 KB; macOS 12-20 values around 131 KB. Server 2019 (about 2.1 MB) and
+Server 2022 (about 262 KB) differ by a factor of 8 with byte-identical SYNs and identical recorded settings (OpenStack,
+Chrome, auto-tuning Normal); one VM per version, so a VM difference (virtual NIC) cannot be ruled out. Consequence:
+Server 2019 lands at encoder distance 0.121 from its nearest named cluster (threshold 0.073) and Server 2025 at
+0.066-0.072 (threshold 0.055), so 13% and 0.1% of their connections are in a named cluster (95.2% over all labeled
+connections). Their real traffic is never flagged (the exact tuples are seen), but their path-changed traffic would be.
+Spoofs are still caught, since the real kernel's TTL, ACK window and IP ID do not match the forged SYN; an attacker
+who also forges the ACK is a full-stack spoof, which nothing catches. As a version signal it adds little: the best
+possible single-version accuracy (each tuple names its majority version, in-sample upper bound) is 0.630 with the SYN
+alone and 0.668 with SYN + handshake; all of the gain is Windows (0.545 -> 0.628): Server 2022 0.002 -> 0.990 and
+Server 2019 0.999 -> 0.872 (separated by the ACK window), Windows 10 0 -> 0.28 and 8.1 1.00 -> 0.83 (same 64-66 KB
+band, different value shares per CIC machine: likely application mix, not OS). Linux (0.671) and macOS (0.947)
+unchanged. Confirming Server 2019 vs 2022 needs a second VM of each. Under a host holdout (exact key -> majority
+version from the other hosts) the handshake adds nothing: right 0.116 (SYN key) vs 0.117 (SYN + handshake);
+versions with 2+ hosts 0.266 vs 0.267, and the in-sample Windows 8.1 / 10 split vanishes (Windows 10 hosts 0.00 ->
+0.01). For versions with a single host (never right under a holdout) the longer key turns wrong answers into no
+match (wrong 0.78 -> 0.68, no match 0.22 -> 0.33): it names an unseen version less often. Per version, the ACK/SYN
+window ratio is a crisp group signature (Linux 1.00, Android 1.34, macOS 2.01, Windows 7-10 / Vista 8.0, Server 2022
+4.1, Server 2019 32.7, Server 2025 1.00), but within the groups that share a SYN the ACK distributions are
+identical (Windows 7 / 8.1 / 10: p5 64,240, median 65,536, p95 66,048; Ubuntu 12 / 14 / 16; Debian 12 / Fedora 44 /
+Ubuntu 26.04; macOS 15 / 26). Evidence: `results/final/ack_window/`, `models/v4_nomult/telltale/` (export), lab
+manifests.
+
+**E32. Anchors (labeled tuples in no named cluster, used only when the clusters give no name, within epsilon) cut
+false flags on path-changed traffic without losing any SYN-only spoof.** Same setup as E30, anchors from the training
+hosts only (`results/final/anchors_AC/`, variant `k2+enc_anchor`), CIC / test. SYN-only spoofs flagged: 0.990 /
+0.971, identical to the check without anchors. False flags: normal 0.016 / 0.154 (was 0.016 / 0.155), MSS clamping
+0.211 / 0.262 (was 0.212 / 0.335), IP ID rewriting 0.040 / 0.181 (was 0.040 / 0.258). The gain is on test hosts with
+a neighbour among the training hosts: Server 2025 (MSS clamping -0.76, IP ID -0.98, covered by another Windows
+Server's anchor), the UNSW Dropcams (-0.75 to -1.00), the Android devices (-0.05 to -0.11). Full-stack spoofs on
+test hosts are flagged less (0.153 -> 0.085; macOS VMs imitating Windows 1.00 -> 0.03): the replayed Windows tuple
+now matches a real Windows machine's anchor. That is the same effect as the fewer false flags, since a full-stack
+spoof is a real stack; catching it before was the same mechanism as false-flagging an unusual real connection.
+
 ## F. Visualisation
 
 **F1. A 2-D projection of the reference shows scanners, not stacks.** PC1 carries 88% of the variance (essentially

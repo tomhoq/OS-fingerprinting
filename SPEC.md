@@ -456,6 +456,73 @@ flag rate on undistorted traffic, for CIC and test hosts apart. Results: `result
   - **TTL rule:** flags 0–0.7% of real traffic, but only catches spoofs that change the initial TTL (Windows against Linux or macOS: 97–99%; Linux against macOS: 0%).
   - **Full spoofs** (SYN and ACK rewritten) fool every method.
   - **Conclusion:** the handshake features (B) detect the spoof, and the embedding adds nothing over an exact lookup on the same tuple (thesis lessons E27).
+  - **Path changes on real traffic (`results/final/path_AC/`, same setup, `--groups none path`):**
+    - **MSS clamping:** the lookup rule flags 90–91% of clamped real connections (CIC / test). K2 + encoder flags 21% / 36%, close to its undistorted rate.
+    - **IP ID rewriting:** lookup 8% / 74%, K2 + encoder 18% / 44%.
+    - **TTL hops:** no method changes.
+    - **Revised conclusion:** the encoder's contribution is tolerance to path changes. An exact lookup on the same features cannot tell a clamped connection from a spoof (thesis lessons E29).
+  - **Flag variants (`results/final/flag_variants_AC/`, chosen on CIC hosts only):**
+    - **Strict** (flag only when the encoder names another family): catches no spoofs; rejected.
+    - **Encoder + lookup** (flag only when the tuple is unseen and the encoder disagrees): spoofs 0.99 / 0.97, normal 0.016 / 0.155, MSS clamping 0.21 / 0.34 (CIC / test). Chosen as the final check (thesis lessons E30).
+
+### 9.4.7 Random per-connection split (`random_split.py`, post-freeze, 2026-11-13)
+
+For comparability with the literature, which mostly uses random splits over connections or sessions (for example
+10-fold cross-validation in Fan et al. 2019): every labeled connection goes to one of 5 folds at random, so a test
+connection's host, and usually its exact tuple, is also in training. The record selection, reference, clustering,
+naming and scoring are the same as evaluate.py (functions reused). Methods: exact JA4T, coarse K2, Gower and encoder
+(A1+A2+B), random forest. Family and version level, CIC and test hosts apart. This is a comparison row only: it measures
+recognition of known hosts, not of new ones, so the host holdout stays the main result. Results: `results/final/random_split/`.
+
+### 9.4.8 Final configuration (chosen 2026-11-18, exported to Telltale)
+
+The architecture the thesis ends with, and exactly what `scripts/export_telltale.py` exports
+(`models/v4_nomult/telltale/`; `meta.json` there records every setting and a hash of each file).
+
+- **Family:** the coarse key K2 (option layout / initial-TTL bucket / DF, SPEC 9.4.4). In Telltale this is f0p
+  (p0f.fp), which gives the same family (0.9997 on the original captures). No learning involved. **Not exported:**
+  K2 adds nothing over f0p, so Telltale gets one new method only, the A1+A2+B fingerprint with the encoder inside it.
+  Fusion compares that method's cluster family with f0p's family.
+- **Version:** not identifiable from the SYN (ceiling 0.61-0.67). Reported as the version set (era) of the tuple's
+  named encoder cluster, never as a single version.
+- **Spoof check (chosen on CIC hosts only, thesis lessons E30, code name `k2+enc_lookup`):** flag a connection when
+  its A1+A2+B tuple is **not in the fingerprint set** AND the **encoder's cluster does not name the K2 / f0p family**.
+  Otherwise the family stands. Measured (CIC / test): SYN-only spoofs flagged 0.99 / 0.97; false flags on normal
+  traffic 0.016 / 0.155, MSS clamping 0.21 / 0.34, IP ID rewriting 0.04 / 0.26.
+- **Fingerprint set:** every exact A1+A2+B tuple seen in the reference sample or the labeled data (tiers A C).
+- **Encoder and clusters:**
+  - model `models/v4_nomult` (feature version 3, masked training, used with A1+A2+B);
+  - reference: `mawi_20170703`, `mawi_day1_isn` (MAWI 2026), honeypot `hp-20260928-23`, 300,000 connections per
+    file, seed 0, sources with at least 100 destinations removed as scanners;
+  - HDBSCAN min_cluster_size 15, min_samples 5, epsilon auto (95th percentile), max_fit 100,000, one clustering over
+    all reference tuples (no K2 partition);
+  - assignment: nearest member within max(core distance, epsilon) x 1.0;
+  - names: labeled majority at purity 0.9 from all labeled hosts (tiers A C, retransmission filter), then
+    reference names (at least 3 sources, at least half the connections labeled).
+  These are the settings of `results/final/AC_host`, except that no host is held out when naming. The clustering
+  itself is that of the spoof, path and flag-variant runs (`spoof_AC`, `path_AC`, `flag_variants_AC`, and
+  `random_split`): epsilon 0.0554, 258 clusters, so the exported check is the one whose numbers are quoted above.
+  `AC_host` got epsilon 0.0497 and 271 clusters with the same settings. The only difference is the order of the table
+  (`evaluate.py` puts the reference first, the others the labeled records), which changes which 3,000 tuples the
+  automatic epsilon samples. Both are label-free; epsilon moves by about 10% between the two samples.
+- **Export (2026-11-18):** 52,078 fingerprints (one per tuple; raw key -> features checked one-to-one), 48 named
+  clusters, search table 4,908 of 37,521 member tuples (646 named + 4,262 that can block them). The cut-down search
+  equals the full search on all 52,078 known and 20,000 augmented tuples, in float64 and float32. Files: fingerprints
+  2.8 MB, search table 2.1 MB, encoder 138 KB.
+- **Deployment addition: anchors (2026-11-18, `export_telltale.py --anchors`, thesis lessons E32).** Labeled tuples
+  in no named cluster (92, e.g. Server 2019 / 2025, IoT-23, Dropcams) become anchors, named by their own labels at
+  purity 0.9. They are searched only when the reference clusters give no name, within epsilon (0.0554), so no named
+  answer changes and `search.tsv` stays identical. Measured with anchors from the training hosts only
+  (`results/final/anchors_AC/`, CIC / test): SYN-only spoofs flagged 0.990 / 0.971 (unchanged); false flags on MSS
+  clamping 0.211 / 0.262 (was 0.212 / 0.335) and IP ID rewriting 0.040 / 0.181 (was 0.040 / 0.258); full-stack spoofs
+  flagged 0.002 / 0.085 (was 0.002 / 0.153; these are real stacks and were never claimed). Untested: a single-VM
+  version matching its own anchors (the holdout removes them). Exports: `models/v4_nomult/telltale/` (evaluated
+  configuration, no anchors) and `models/v4_nomult/telltale_anchors/` (with anchors, the one to deploy); labeled
+  connections in a named cluster or anchor 1.000 (0.952 without; in-sample by construction).
+- **Not part of it:** the encoder or Gower as a standalone family classifier, random forest, the TTL rule, the strict
+  encoder variant (catches no spoofs), K2-partitioned clustering (section 13 / SPEC 9.4.5, a version experiment only).
+- **Open:** whether a hand-made fingerprint that ignores MSS and IP ID tolerates path changes as well as the encoder.
+  If it does, the encoder can be dropped from the check without changing the method's output fields.
 
 ### 9.5 Experiments
 

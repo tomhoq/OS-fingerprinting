@@ -1,0 +1,350 @@
+{
+ "date": "2026-11-13T14:33:17",
+ "args": {
+  "model": "models/v4_nomult",
+  "test": "data/test/merged/labeled.jsonl",
+  "reference": [
+   "data/reference/mawi-2017/records/mawi_20170703.jsonl",
+   "data/train/mawi/records/mawi_day1_isn.jsonl",
+   "data/test/honeypot/records/hp-20260928-23.jsonl"
+  ],
+  "reference_sample": 300000,
+  "max_fit": 100000,
+  "out": "results/final/flag_variants_AC",
+  "per_host": 2000,
+  "groups": [
+   "none",
+   "spoof",
+   "path"
+  ],
+  "features": [
+   "A1+A2+B"
+  ],
+  "methods": [
+   "encoder",
+   "coarse",
+   "rules",
+   "k2enc"
+  ],
+  "telltale": "C:\\Users\\tomho/Documents/telltale/target/debug/telltale-pf.exe",
+  "telltale_dir": "C:\\Users\\tomho/Documents/telltale",
+  "seed": 0,
+  "tiers": [
+   "A",
+   "C"
+  ],
+  "retrans_filter": true,
+  "min_cluster_size": 15,
+  "min_samples": 5,
+  "epsilon": "auto",
+  "epsilon_pct": 95,
+  "epsilon_sample": 3000,
+  "max_repeat": 25,
+  "max_block": 4000,
+  "purity": 0.9,
+  "main_scale": 1.0,
+  "ref_min_dst": 100,
+  "ref_min_sources": 3,
+  "ref_min_labeled": 0.5,
+  "hint_max": 0.9
+ },
+ "reference_files": [
+  {
+   "path": "data/reference/mawi-2017/records/mawi_20170703.jsonl",
+   "records": 2444154,
+   "dropped_retransmissions": 28260,
+   "sampled": 300000,
+   "dropped_labeled_hosts": 0,
+   "reference_labels_in_sample": {
+    "None": 265885,
+    "scanner/zmap": 34115
+   }
+  },
+  {
+   "path": "data/train/mawi/records/mawi_day1_isn.jsonl",
+   "records": 3110154,
+   "dropped_retransmissions": 40535,
+   "sampled": 300000,
+   "dropped_labeled_hosts": 0,
+   "reference_labels_in_sample": {
+    "scanner/zmap": 17871,
+    "None": 282129
+   }
+  },
+  {
+   "path": "data/test/honeypot/records/hp-20260928-23.jsonl",
+   "records": 682,
+   "dropped_retransmissions": 10,
+   "sampled": 682,
+   "dropped_labeled_hosts": 0,
+   "reference_labels_in_sample": {
+    "None": 467,
+    "scanner/masscan": 189,
+    "scanner/zmap": 26
+   }
+  }
+ ],
+ "templates": {
+  "windows": {
+   "from_host": "192.168.10.9",
+   "syn": {
+    "window": 8192,
+    "mss": 1460,
+    "wscale": 8,
+    "options": [
+     "MSS",
+     "NOP",
+     "WS",
+     "NOP",
+     "NOP",
+     "SOK"
+    ],
+    "eol_pad": 0,
+    "ttl": 128,
+    "df": true,
+    "ipid": 14,
+    "ece": false,
+    "cwr": false,
+    "ts_val": null,
+    "ts_ecr": null,
+    "urg_ptr_no_flag": false,
+    "ack_nonzero": false,
+    "reserved_bits": false,
+    "payload_len": 0,
+    "isn_eq_dst": false,
+    "sport": 1028
+   }
+  },
+  "linux": {
+   "from_host": "192.168.10.12",
+   "syn": {
+    "window": 29200,
+    "mss": 1460,
+    "wscale": 7,
+    "options": [
+     "MSS",
+     "SOK",
+     "TS",
+     "NOP",
+     "WS"
+    ],
+    "eol_pad": 0,
+    "ttl": 64,
+    "df": true,
+    "ipid": 38855,
+    "ece": false,
+    "cwr": false,
+    "ts_val": 4294900591,
+    "ts_ecr": 0,
+    "urg_ptr_no_flag": false,
+    "ack_nonzero": false,
+    "reserved_bits": false,
+    "payload_len": 0,
+    "isn_eq_dst": false,
+    "sport": 56542
+   }
+  },
+  "macos": {
+   "from_host": "192.168.10.25",
+   "syn": {
+    "window": 65535,
+    "mss": 1460,
+    "wscale": 1,
+    "options": [
+     "MSS",
+     "NOP",
+     "WS",
+     "NOP",
+     "NOP",
+     "TS",
+     "SOK"
+    ],
+    "eol_pad": 1,
+    "ttl": 64,
+    "df": true,
+    "ipid": 11555,
+    "ece": false,
+    "cwr": false,
+    "ts_val": 746602327,
+    "ts_ecr": 0,
+    "urg_ptr_no_flag": false,
+    "ack_nonzero": false,
+    "reserved_bits": false,
+    "payload_len": 0,
+    "isn_eq_dst": false,
+    "sport": 49240
+   }
+  }
+ },
+ "sources": {
+  "linux layouts": "Linux kernel, net/ipv4/tcp_output.c, tcp_options_write(): MSS; SACK_PERM+TS, or NOP NOP TS, or NOP NOP SACK_PERM; NOP WS",
+  "windows layouts": "p0f v3 p0f.fp, 'Windows 7 or 8': 8192,2:mss,nop,ws,sok,ts (timestamps on); 8192,0:mss,nop,nop,sok (window scaling off)",
+  "ecn": "RFC 3168 sec. 6.1.1: an ECN-setup SYN has ECE and CWR set",
+  "ttl": "Linux sysctl net.ipv4.ip_default_ttl; Windows registry DefaultTTL; macOS sysctl net.inet.ip.ttl",
+  "mss clamping": "middlebox clamping rewrites the MSS option only; a host-side tunnel lowers MSS and the MSS-derived window (rule as in train_encoder.augment)"
+ },
+ "scenarios": [
+  [
+   "none",
+   "none",
+   null,
+   null
+  ],
+  [
+   "ttl_hops_0",
+   "path",
+   0,
+   null
+  ],
+  [
+   "ttl_hops_5",
+   "path",
+   5,
+   null
+  ],
+  [
+   "ttl_hops_10",
+   "path",
+   10,
+   null
+  ],
+  [
+   "ttl_hops_15",
+   "path",
+   15,
+   null
+  ],
+  [
+   "ttl_hops_20",
+   "path",
+   20,
+   null
+  ],
+  [
+   "ttl_hops_25",
+   "path",
+   25,
+   null
+  ],
+  [
+   "ttl_hops_30",
+   "path",
+   30,
+   null
+  ],
+  [
+   "mss_middlebox_1440",
+   "path",
+   1440,
+   null
+  ],
+  [
+   "mss_tunnel_1440",
+   "path",
+   1440,
+   null
+  ],
+  [
+   "mss_middlebox_1400",
+   "path",
+   1400,
+   null
+  ],
+  [
+   "mss_tunnel_1400",
+   "path",
+   1400,
+   null
+  ],
+  [
+   "mss_middlebox_1380",
+   "path",
+   1380,
+   null
+  ],
+  [
+   "mss_tunnel_1380",
+   "path",
+   1380,
+   null
+  ],
+  [
+   "mss_middlebox_1360",
+   "path",
+   1360,
+   null
+  ],
+  [
+   "mss_tunnel_1360",
+   "path",
+   1360,
+   null
+  ],
+  [
+   "mss_middlebox_1300",
+   "path",
+   1300,
+   null
+  ],
+  [
+   "mss_tunnel_1300",
+   "path",
+   1300,
+   null
+  ],
+  [
+   "mss_middlebox_1200",
+   "path",
+   1200,
+   null
+  ],
+  [
+   "mss_tunnel_1200",
+   "path",
+   1200,
+   null
+  ],
+  [
+   "ipid_rewrite",
+   "path",
+   null,
+   null
+  ],
+  [
+   "spoof_windows_syn",
+   "spoof",
+   "windows",
+   "{'macos', 'linux'}"
+  ],
+  [
+   "spoof_windows_full",
+   "spoof",
+   "windows",
+   "{'macos', 'linux'}"
+  ],
+  [
+   "spoof_linux_syn",
+   "spoof",
+   "linux",
+   "{'windows', 'macos'}"
+  ],
+  [
+   "spoof_linux_full",
+   "spoof",
+   "linux",
+   "{'windows', 'macos'}"
+  ],
+  [
+   "spoof_macos_syn",
+   "spoof",
+   "macos",
+   "{'windows', 'linux'}"
+  ],
+  [
+   "spoof_macos_full",
+   "spoof",
+   "macos",
+   "{'windows', 'linux'}"
+  ]
+ ]
+}

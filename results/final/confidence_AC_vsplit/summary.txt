@@ -1,0 +1,28 @@
+Strong vs Weak, host holdout, encoder A1+A2+B (epsilon 0.0554, 258 clusters), tiers A C
+strong = exact tuple seen (reference or other labeled hosts) and named; weak = unseen, named by encoder
+(cluster or anchor); none = no name. Family share right among answered; version among hosts with versions.
+
+real connections: 247,717 connections
+  confidence        share family right ver exact ver in set ver right no version ver wrong set size
+  strong            0.702       1.0000     0.138      0.386     0.524      0.000     0.476     2.05
+  weak              0.001       1.0000     0.087      0.196     0.283      0.000     0.717     1.59
+    weak via cluster  0.001       1.0000     0.000      0.307     0.307      0.000     0.693      nan
+    weak via anchor  0.000       1.0000     0.240      0.000     0.240      0.000     0.760      nan
+  none              0.297
+  version by true family (strong + weak):     conns  exact  in set  right   none  wrong
+    linux                                    70,559  0.258   0.476  0.734  0.000  0.266
+    macos                                     4,675  0.000   0.000  0.000  0.008  0.992
+    windows                                  57,060  0.000   0.306  0.306  0.000  0.694
+
+path-changed copies (distort.py path group): 1,024,290 connections
+  confidence        share family right ver exact ver in set ver right no version ver wrong set size
+  strong            0.335       1.0000     0.167      0.403     0.569      0.001     0.429     1.98
+  weak              0.416       1.0000     0.109      0.343     0.452      0.001     0.547     1.88
+    weak via cluster  0.388       1.0000     0.105      0.369     0.474      0.001     0.525      nan
+    weak via anchor  0.028       1.0000     0.164      0.003     0.168      0.000     0.832      nan
+  none              0.249
+  version by true family (strong + weak):     conns  exact  in set  right   none  wrong
+    linux                                   361,231  0.240   0.434  0.674  0.000  0.326
+    macos                                    42,257  0.000   0.000  0.000  0.018  0.982
+    windows                                 236,377  0.000   0.338  0.338  0.000  0.662
+

@@ -1,0 +1,107 @@
+host,connections,share,window,options,mss,wscale,ttl_range,df,ipid_zero,p0f
+unsw-august-door-bell,641926,1.0,14600,"MSS,SOK,TS,NOP,WS",1460,5,64,True,False,Linux 3.1-3.10
+unsw-august-door-bell,12,0.0,14600,"MSS,SOK,TS,NOP,WS",1460,5,64,True,True,Linux 3.1-3.10
+unsw-august-door-bell,1,0.0,21258,OTHER,,,64,True,False,
+unsw-august-door-bell,1,0.0,49156,-,,,64,True,False,
+unsw-wemo-motion,366466,1.0,5840,"MSS,SOK,TS,NOP,WS",1460,1,64,True,False,Linux 2.4.x
+unsw-wemo-motion,2,0.0,5840,"MSS,SOK,TS,NOP,WS",1460,1,64,True,True,Linux 2.4.x
+unsw-amazon-echo,95132,1.0,4380,"MSS,SOK,TS,NOP,WS",1460,4,64,True,False,Linux 2.2.x-3.x
+unsw-ihome,76521,0.9999,14000,MSS,1400,,255,False,False,Linux 2.2.x-3.x (barebone)
+unsw-ihome,3,0.0,14000,MSS,1400,,255,False,True,Linux 2.2.x-3.x (barebone)
+unsw-ihome,1,0.0,14000,OTHER,,,255,False,False,
+unsw-netatmo-welcome,50130,1.0,14560,"MSS,SOK,TS,NOP,WS",1456,6,64,True,False,Linux 3.1-3.10
+192.168.10.25,29994,0.9433,65535,"MSS,NOP,WS,NOP,NOP,TS,SOK",1460,1,64,True,False,Mac OS X 10.x
+192.168.10.25,1803,0.0567,65535,"MSS,NOP,WS,NOP,NOP,TS,SOK",1460,3,64,True,False,Mac OS X 10.x
+unsw-wemo-switch,29857,0.9955,5840,"MSS,SOK,TS,NOP,WS",1460,1,64,True,False,Linux 2.4.x
+unsw-wemo-switch,116,0.0039,65535,"MSS,SOK,TS,NOP,WS",1360,6,64,True,False,Linux 2.2.x-3.x
+unsw-wemo-switch,18,0.0006,65535,"MSS,SOK,TS,NOP,WS",1460,6,64,True,False,Linux 2.2.x-3.x
+unsw-samsung-smartcam,29221,1.0,5840,"MSS,SOK,TS,NOP,WS",1460,2,64,True,False,Linux 2.4.x
+unsw-withings-aura,21154,1.0,29200,"MSS,SOK,TS,NOP,WS",1460,4,64,True,False,Linux 2.2.x-3.x
+unsw-withings-aura,1,0.0,20306,-,,,64,True,False,
+unsw-belkin-camera,20656,1.0,5840,"MSS,SOK,TS,NOP,WS",1460,2,64,True,False,Linux 2.4.x
+unsw-belkin-camera,1,0.0,5840,"MSS,SOK,TS,NOP,WS",1460,2,64,True,True,Linux 2.4.x
+192.168.10.5,20427,0.9953,8192,"MSS,NOP,WS,NOP,NOP,SOK",1460,8,128,True,False,Windows 7 or 8
+192.168.10.5,95,0.0046,65535,"MSS,NOP,WS,NOP,NOP,SOK",1460,8,128,True,False,Windows NT kernel 5.x
+192.168.10.5,2,0.0001,8192,"MSS,NOP,WS,NOP,NOP,SOK",1460,8,128,True,True,Windows 7 or 8
+unsw-netatmo-weather,17123,1.0,3000,"MSS,NOP,NOP,NOP",1000,,255,False,False,
+unsw-philips-hue,16969,0.9999,29200,"MSS,SOK,TS,NOP,WS",1460,3,64,True,False,Linux 2.2.x-3.x
+unsw-philips-hue,1,0.0001,29200,"MSS,SOK,TS,NOP,WS",1460,3,64,True,True,Linux 2.2.x-3.x
+unsw-galaxy-tab,15869,0.9999,65535,"MSS,SOK,TS,NOP,WS",1460,6,64,True,False,Linux 2.2.x-3.x
+unsw-galaxy-tab,1,0.0001,65535,"MSS,SOK,TS,NOP,WS",1440,6,64,False,False,
+unsw-laptop,15359,0.9821,8192,"MSS,NOP,WS,NOP,NOP,SOK",1460,2,128,True,False,Windows 7 or 8
+unsw-laptop,136,0.0087,8192,"MSS,NOP,WS,NOP,NOP,SOK",1440,2,64,False,False,
+unsw-laptop,125,0.008,8192,"MSS,NOP,WS,NOP,NOP,SOK",1460,8,128,True,False,Windows 7 or 8
+unsw-laptop,19,0.0012,65535,"MSS,NOP,WS,NOP,NOP,SOK",1460,2,128,True,False,Windows XP
+192.168.10.12,11255,1.0,29200,"MSS,SOK,TS,NOP,WS",1460,7,64,True,False,Linux 3.11 and newer
+192.168.10.14,10526,0.9986,8192,"MSS,NOP,WS,NOP,NOP,SOK",1460,8,128,True,False,Windows 7 or 8
+192.168.10.14,15,0.0014,65535,"MSS,NOP,WS,NOP,NOP,SOK",1460,8,128,True,False,Windows NT kernel 5.x
+192.168.10.9,9994,1.0,8192,"MSS,NOP,WS,NOP,NOP,SOK",1460,8,128,True,False,Windows 7 or 8
+192.168.10.51,9559,1.0,29200,"MSS,SOK,TS,NOP,WS",1460,7,64,True,False,Linux 3.11 and newer
+192.168.10.16,8821,1.0,29200,"MSS,SOK,TS,NOP,WS",1460,7,64,True,False,Linux 3.11 and newer
+192.168.10.8,8647,0.997,8192,"MSS,NOP,WS,NOP,NOP,SOK",1460,2,128,True,False,Windows 7 or 8
+192.168.10.8,23,0.0027,8192,"MSS,NOP,WS,NOP,NOP,SOK",1460,8,128,True,False,Windows 7 or 8
+192.168.10.8,2,0.0002,8192,"MSS,NOP,NOP,SOK",1460,,128,True,False,Windows 7 or 8
+192.168.10.8,1,0.0001,8192,"MSS,NOP,WS,NOP,NOP,SOK",1460,2,128,True,True,Windows 7 or 8
+192.168.10.17,7726,1.0,29200,"MSS,SOK,TS,NOP,WS",1460,7,64,True,False,Linux 3.11 and newer
+192.168.10.15,6948,0.9991,8192,"MSS,NOP,WS,NOP,NOP,SOK",1460,8,128,True,False,Windows 7 or 8
+192.168.10.15,5,0.0007,65535,"MSS,NOP,WS,NOP,NOP,SOK",1460,8,128,True,False,Windows NT kernel 5.x
+192.168.10.15,1,0.0001,8192,"MSS,NOP,WS,NOP,NOP,SOK",1460,8,128,True,True,Windows 7 or 8
+ubuntu2604-a,6818,0.9975,64240,"MSS,SOK,TS,NOP,WS",1460,8,64,True,False,Linux 2.2.x-3.x
+ubuntu2604-a,17,0.0025,64240,"MSS,SOK,TS,NOP,WS,TFO,NOP,NOP",1460,8,64,True,False,
+server2019-a,6783,0.9988,64240,"MSS,NOP,WS,NOP,NOP,SOK",1460,8,128,True,False,Windows NT kernel
+server2019-a,7,0.001,65535,"MSS,NOP,WS,NOP,NOP,SOK",1460,8,128,True,False,Windows NT kernel 5.x
+server2019-a,1,0.0001,65160,"MSS,NOP,WS,SOK,TS",1460,8,128,True,False,
+debian12-a,6056,1.0,64240,"MSS,SOK,TS,NOP,WS",1460,7,64,True,False,Linux 2.2.x-3.x
+unsw-withings-baby-monitor,5586,1.0,5840,"MSS,SOK,TS,NOP,WS",1460,1,64,True,False,Linux 2.4.x
+192.168.10.19,5578,1.0,29200,"MSS,SOK,TS,NOP,WS",1460,7,64,True,False,Linux 3.11 and newer
+server2022-a,5411,0.9976,64240,"MSS,NOP,WS,NOP,NOP,SOK",1460,8,128,True,False,Windows NT kernel
+server2022-a,10,0.0018,65160,"MSS,NOP,WS,SOK,TS",1460,8,128,True,False,
+server2022-a,3,0.0006,65535,"MSS,NOP,WS,NOP,NOP,SOK",1460,8,128,True,False,Windows NT kernel 5.x
+macos15-a,5214,0.999,65535,"MSS,NOP,WS,NOP,NOP,TS,SOK",1460,6,64,True,True,Mac OS X
+macos15-a,3,0.0006,0,"MSS,NOP,WS,NOP,NOP,TS,SOK",1460,6,64,True,True,
+macos15-a,2,0.0004,65535,"MSS,NOP,WS,NOP,NOP,TS,SOK,TFO",1460,6,64,True,True,Mac OS X
+unsw-triby-speaker,4815,1.0,29200,"MSS,SOK,TS",1460,,64,True,False,
+unsw-macbook,4160,0.9656,65535,"MSS,NOP,WS,NOP,NOP,TS,SOK",1460,5,64,True,False,Mac OS X
+unsw-macbook,58,0.0135,65535,"MSS,NOP,WS,NOP,NOP,TS,SOK",1440,5,64,False,False,
+unsw-macbook,56,0.013,65535,"MSS,NOP,WS,NOP,NOP,TS,SOK",1460,3,64,True,False,Mac OS X 10.x
+unsw-macbook,34,0.0079,65535,"MSS,NOP,WS,NOP,NOP,TS,SOK,TFO",1460,5,64,True,False,Mac OS X
+unsw-tplink-camera,4226,1.0,5840,"MSS,NOP,NOP,SOK,NOP,WS",1460,1,64,True,False,Linux 2.2.x-3.x (no timestamps)
+macos26-a,4141,0.9993,65535,"MSS,NOP,WS,NOP,NOP,TS,SOK",1460,6,64,True,True,Mac OS X
+macos26-a,2,0.0005,65535,"MSS,NOP,WS,NOP,NOP,TS,SOK,TFO",1460,6,64,True,True,Mac OS X
+macos26-a,1,0.0002,0,"MSS,NOP,WS,NOP,NOP,TS,SOK",1460,6,64,True,True,
+unsw-insteon-camera-wired,4072,0.9998,14600,"MSS,SOK,TS,NOP,WS",1460,2,64,True,False,Linux 3.x
+unsw-insteon-camera-wired,1,0.0002,14600,"MSS,SOK,TS,NOP,WS",1460,2,64,True,True,Linux 3.x
+server2025-a,3488,0.9887,65535,"MSS,NOP,WS,NOP,NOP,SOK",1460,8,128,True,False,Windows NT kernel 5.x
+server2025-a,40,0.0113,65535,"MSS,NOP,WS,SOK,TS",1460,8,128,True,False,FreeBSD
+unsw-pixstar-frame,2542,1.0,14600,"MSS,SOK,TS,NOP,WS",1460,6,64,True,False,Linux 3.1-3.10
+fedora44-a,2342,0.9962,64240,"MSS,SOK,TS,NOP,WS",1460,8,64,True,False,Linux 2.2.x-3.x
+fedora44-a,8,0.0034,64240,"MSS,SOK,TS,NOP,WS,TFO,NOP,NOP",1460,8,64,True,False,
+fedora44-a,1,0.0004,64240,"MSS,SOK,TS,NOP,WS,OTHER",1460,8,64,True,False,Linux 2.2.x-3.x
+unsw-android-phone-2,1991,1.0,65535,"MSS,SOK,TS,NOP,WS",1460,6,64,True,False,Linux 2.2.x-3.x
+unsw-smartthings,1233,0.8922,512,MSS,536,,128,False,False,Linux 2.2.x-3.x (barebone)
+unsw-smartthings,149,0.1078,3072,MSS,536,,128,False,False,Linux 2.2.x-3.x (barebone)
+unsw-awair-air-quality,834,1.0,7168,MSS,1460,,128,False,False,
+unsw-nest-protect,692,1.0,4608,MSS,1152,,255,False,False,Linux 2.2.x-3.x (barebone)
+unsw-tplink-plug,544,1.0,5840,"MSS,SOK,TS,NOP,WS",1460,1,64,True,False,Linux 2.4.x
+iot23-192.168.2.3,345,1.0,65535,"MSS,SOK,TS,NOP,WS",1460,6,64,True,False,Linux 2.2.x-3.x
+unsw-android-phone-1,327,1.0,65535,"MSS,SOK,TS,NOP,WS",1460,6,64,True,False,Linux 2.2.x-3.x
+unsw-withings-scale,287,1.0,8400,MSS,1400,,255,False,False,Linux 2.2.x-3.x (barebone)
+unsw-hp-printer,149,0.5665,8688,"MSS,NOP,WS,NOP,NOP,SOK,NOP,NOP,TS",1460,0,64,True,False,
+unsw-hp-printer,66,0.251,8688,"MSS,NOP,WS,NOP,NOP,SOK,NOP,NOP,TS",1460,0,64,False,False,
+unsw-hp-printer,48,0.1825,8568,"MSS,NOP,WS,NOP,NOP,SOK,NOP,NOP,TS",1440,0,64,False,False,
+192.168.10.50,262,1.0,29200,"MSS,SOK,TS,NOP,WS",1460,7,64,True,False,Linux 3.11 and newer
+unsw-dropcam,247,0.9841,14600,"MSS,SOK,TS,NOP,WS",1460,3,64,True,False,Linux 3.x
+unsw-dropcam,1,0.004,12590,-,,,64,True,False,
+unsw-dropcam,1,0.004,61834,OTHER,,,64,True,False,
+unsw-dropcam,1,0.004,19427,OTHER,,,64,True,False,
+unsw-dropcam,1,0.004,14147,OTHER,,,64,True,False,
+unsw-macbook-or-iphone,182,1.0,65535,"MSS,NOP,WS,NOP,NOP,TS,SOK",1460,5,64,True,False,Mac OS X
+unsw-lifx-bulb,142,1.0,1460,"MSS,NOP,NOP,NOP",1460,,128,False,False,
+iot23-192.168.1.132,141,1.0,29200,"MSS,NOP,NOP,SOK,NOP,WS",1460,3,64,True,False,Linux 2.2.x-3.x (no timestamps)
+unsw-ring-door-bell,106,1.0,33580,"MSS,NOP,NOP,NOP",1460,,128,False,False,
+unsw-hello-barbie,80,1.0,17520,"MSS,NOP,WS",1460,7,255,False,False,
+unsw-iphone,38,0.9744,65535,"MSS,NOP,WS,NOP,NOP,TS,SOK",1460,5,64,True,False,Mac OS X
+unsw-iphone,1,0.0256,65535,"MSS,NOP,WS,NOP,NOP,TS,SOK,TFO",1460,5,64,True,False,Mac OS X
+unsw-nest-dropcam,29,1.0,14600,"MSS,SOK,TS,NOP,WS",1460,3,64,True,False,Linux 3.x
+unsw-blipcare-bp,13,1.0,4608,MSS,1152,,255,False,False,Linux 2.2.x-3.x (barebone)
+unsw-insteon-camera-wifi,1,1.0,14600,"MSS,SOK,TS,NOP,WS",1460,2,64,True,False,Linux 3.x

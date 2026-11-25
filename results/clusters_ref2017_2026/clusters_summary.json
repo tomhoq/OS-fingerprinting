@@ -1,0 +1,394 @@
+{
+ "args": {
+  "model": "models/v4_nomult",
+  "test": null,
+  "reference": [
+   "data/reference/mawi-2017/records/mawi_20170703.jsonl",
+   "data/train/mawi/records/mawi_day1_isn.jsonl",
+   "data/test/honeypot/records/hp-20260928-23.jsonl"
+  ],
+  "reference_sample": 300000,
+  "out": "results/clusters_ref2017_2026",
+  "features": null,
+  "methods": [
+   "exact",
+   "gower",
+   "encoder",
+   "rf"
+  ],
+  "min_cluster_size": 15,
+  "min_samples": 5,
+  "epsilon": "auto",
+  "epsilon_pct": 95,
+  "epsilon_sample": 3000,
+  "purity": 0.9,
+  "ref_min_dst": 100,
+  "ref_min_sources": 3,
+  "hint_max": 0.9,
+  "ref_min_labeled": 0.5,
+  "scales": [
+   0.5,
+   0.75,
+   1.0,
+   1.5,
+   2.0,
+   3.0
+  ],
+  "main_scale": 1.0,
+  "max_repeat": 25,
+  "max_fit": 100000,
+  "max_block": 4000,
+  "seed": 0,
+  "holdout": "host",
+  "tiers": null,
+  "clusters_only": true
+ },
+ "model_meta": {
+  "feature_version": 3,
+  "emb_dim": 32,
+  "opt_vocab": [
+   "PAD",
+   "EMPTY",
+   "MSS",
+   "NOP",
+   "WS",
+   "SOK",
+   "TS",
+   "EOL",
+   "SACK",
+   "TFO",
+   "MPTCP",
+   "OTHER"
+  ],
+  "max_opts": 12,
+  "ttl_buckets": [
+   32,
+   64,
+   128,
+   255
+  ],
+  "hs_outcomes": [
+   "ACK",
+   "RST",
+   "NONE"
+  ],
+  "cat_specs": [
+   [
+    "shift",
+    16,
+    4,
+    "A1"
+   ],
+   [
+    "ttl_bucket",
+    5,
+    4,
+    "A2"
+   ],
+   [
+    "hs_outcome",
+    4,
+    3,
+    "B"
+   ],
+   [
+    "ipid_change",
+    5,
+    3,
+    "B"
+   ]
+  ],
+  "cat_missing": {
+   "ttl_bucket": 4,
+   "hs_outcome": 3,
+   "ipid_change": 4
+  },
+  "num_specs": [
+   [
+    "win_norm",
+    "A1"
+   ],
+   [
+    "win_per_mss_log",
+    "A1"
+   ],
+   [
+    "mss_log",
+    "A1"
+   ],
+   [
+    "mss_absent",
+    "A1"
+   ],
+   [
+    "df",
+    "A2"
+   ],
+   [
+    "ipid_zero",
+    "A2"
+   ],
+   [
+    "ecn_setup",
+    "A2"
+   ],
+   [
+    "ts_val_zero",
+    "A2"
+   ],
+   [
+    "ts_ecr_nonzero",
+    "A2"
+   ],
+   [
+    "urg_ptr_no_flag",
+    "A2"
+   ],
+   [
+    "ack_nonzero",
+    "A2"
+   ],
+   [
+    "reserved_bits",
+    "A2"
+   ],
+   [
+    "payload_in_syn",
+    "A2"
+   ],
+   [
+    "eol_pad",
+    "A2"
+   ],
+   [
+    "isn_eq_dst",
+    "A2"
+   ],
+   [
+    "ipid_54321",
+    "A2"
+   ],
+   [
+    "ack_bytes_log",
+    "B"
+   ],
+   [
+    "ack_ratio_log",
+    "B"
+   ],
+   [
+    "ttl_change",
+    "B"
+   ],
+   [
+    "ack_win_absent",
+    "B"
+   ],
+   [
+    "present_a2",
+    "P"
+   ],
+   [
+    "present_b",
+    "P"
+   ]
+  ],
+  "augment": {
+   "ttl": 0.8,
+   "mss": 0.4,
+   "ipid": 0.1,
+   "strip_opt": 0.02,
+   "ecn_bleach": 0.02
+  },
+  "args": {
+   "cmd": "train",
+   "train": "data/train/mawi/records/mawi_day1.jsonl",
+   "eval": null,
+   "out": "models/v4_nomult",
+   "steps": 3000,
+   "batch": 512,
+   "lr": 0.001,
+   "temperature": 0.1,
+   "dim": 32,
+   "mask_a2": 0.3,
+   "mask_b": 0.3,
+   "cap_per_family": 3200,
+   "eval_every": 250,
+   "seed": 0
+  }
+ },
+ "reference": [
+  {
+   "path": "data/reference/mawi-2017/records/mawi_20170703.jsonl",
+   "records": 2444154,
+   "dropped_retransmissions": 28260,
+   "sampled": 300000,
+   "dropped_labeled_hosts": 0,
+   "reference_labels_in_sample": {
+    "None": 265885,
+    "scanner/zmap": 34115
+   }
+  },
+  {
+   "path": "data/train/mawi/records/mawi_day1_isn.jsonl",
+   "records": 3110154,
+   "dropped_retransmissions": 40535,
+   "sampled": 300000,
+   "dropped_labeled_hosts": 0,
+   "reference_labels_in_sample": {
+    "scanner/zmap": 17871,
+    "None": 282129
+   }
+  },
+  {
+   "path": "data/test/honeypot/records/hp-20260928-23.jsonl",
+   "records": 682,
+   "dropped_retransmissions": 10,
+   "sampled": 682,
+   "dropped_labeled_hosts": 0,
+   "reference_labels_in_sample": {
+    "None": 467,
+    "scanner/masscan": 189,
+    "scanner/zmap": 26
+   }
+  }
+ ],
+ "clusters": {
+  "gower/A1": {
+   "epsilon": 0.018452930521144377,
+   "clusters": 113,
+   "cluster_hash": "c73c61ad33fe2d20",
+   "reference_connections": 600682,
+   "noise_share": 0.157690758171545,
+   "largest_cluster_share": 0.39010990840411397,
+   "median_cluster_connections": 76.0,
+   "clusters_over_1pct": 7,
+   "clusters_under_100_connections": 62,
+   "reference_named_clusters": 0,
+   "reference_named_share": 0.0,
+   "reference_names": {},
+   "scan_like_unnamed_clusters": 22,
+   "scan_like_unnamed_share": 0.7520385162198967
+  },
+  "encoder/A1": {
+   "epsilon": 0.017910045100086005,
+   "clusters": 129,
+   "cluster_hash": "8f9e0c689a4f7624",
+   "reference_connections": 600682,
+   "noise_share": 0.038294804905091184,
+   "largest_cluster_share": 0.482889448992978,
+   "median_cluster_connections": 72.0,
+   "clusters_over_1pct": 8,
+   "clusters_under_100_connections": 74,
+   "reference_named_clusters": 0,
+   "reference_named_share": 0.0,
+   "reference_names": {},
+   "scan_like_unnamed_clusters": 26,
+   "scan_like_unnamed_share": 0.8686459724113591
+  },
+  "gower/A1+A2": {
+   "epsilon": 0.011258666717049729,
+   "clusters": 186,
+   "cluster_hash": "a918099e38db8c3e",
+   "reference_connections": 600682,
+   "noise_share": 0.17663922008650168,
+   "largest_cluster_share": 0.18120736096636822,
+   "median_cluster_connections": 91.5,
+   "clusters_over_1pct": 15,
+   "clusters_under_100_connections": 95,
+   "reference_named_clusters": 4,
+   "reference_named_share": 0.11583999520544981,
+   "reference_names": {
+    "scanner/zmap": 4
+   },
+   "scan_like_unnamed_clusters": 42,
+   "scan_like_unnamed_share": 0.49251850396715735
+  },
+  "encoder/A1+A2": {
+   "epsilon": 0.01714979042268259,
+   "clusters": 215,
+   "cluster_hash": "f94b8146a502b37f",
+   "reference_connections": 600682,
+   "noise_share": 0.032884288192421285,
+   "largest_cluster_share": 0.18120736096636822,
+   "median_cluster_connections": 80.0,
+   "clusters_over_1pct": 17,
+   "clusters_under_100_connections": 118,
+   "reference_named_clusters": 4,
+   "reference_named_share": 0.11583999520544981,
+   "reference_names": {
+    "scanner/zmap": 4
+   },
+   "scan_like_unnamed_clusters": 46,
+   "scan_like_unnamed_share": 0.5031680656320648
+  },
+  "gower/A1+B": {
+   "epsilon": 0.007285310507902684,
+   "clusters": 211,
+   "cluster_hash": "95a75c9713860ec8",
+   "reference_connections": 600682,
+   "noise_share": 0.16624936322380224,
+   "largest_cluster_share": 0.3879207301034491,
+   "median_cluster_connections": 63.0,
+   "clusters_over_1pct": 6,
+   "clusters_under_100_connections": 127,
+   "reference_named_clusters": 0,
+   "reference_named_share": 0.0,
+   "reference_names": {},
+   "scan_like_unnamed_clusters": 54,
+   "scan_like_unnamed_share": 0.7600893650883496
+  },
+  "encoder/A1+B": {
+   "epsilon": 0.02233675881801324,
+   "clusters": 223,
+   "cluster_hash": "13a5cd469676bd73",
+   "reference_connections": 600682,
+   "noise_share": 0.04648549482088693,
+   "largest_cluster_share": 0.48144109528835555,
+   "median_cluster_connections": 64.0,
+   "clusters_over_1pct": 7,
+   "clusters_under_100_connections": 135,
+   "reference_named_clusters": 0,
+   "reference_named_share": 0.0,
+   "reference_names": {},
+   "scan_like_unnamed_clusters": 53,
+   "scan_like_unnamed_share": 0.8678169147735407
+  },
+  "gower/A1+A2+B": {
+   "epsilon": 0.009826666444200195,
+   "clusters": 283,
+   "cluster_hash": "5ab25e4c4072171d",
+   "reference_connections": 600682,
+   "noise_share": 0.1794643421977019,
+   "largest_cluster_share": 0.19674303541641,
+   "median_cluster_connections": 59.0,
+   "clusters_over_1pct": 13,
+   "clusters_under_100_connections": 163,
+   "reference_named_clusters": 3,
+   "reference_named_share": 0.11498263640328826,
+   "reference_names": {
+    "scanner/zmap": 3
+   },
+   "scan_like_unnamed_clusters": 78,
+   "scan_like_unnamed_share": 0.5298211033458635
+  },
+  "encoder/A1+A2+B": {
+   "epsilon": 0.04972881369168783,
+   "clusters": 271,
+   "cluster_hash": "129fcfcdf1afad20",
+   "reference_connections": 600682,
+   "noise_share": 0.038511225573597985,
+   "largest_cluster_share": 0.4027954891273586,
+   "median_cluster_connections": 62.0,
+   "clusters_over_1pct": 13,
+   "clusters_under_100_connections": 157,
+   "reference_named_clusters": 2,
+   "reference_named_share": 0.03509677333431,
+   "reference_names": {
+    "scanner/zmap": 2
+   },
+   "scan_like_unnamed_clusters": 65,
+   "scan_like_unnamed_share": 0.721636406617811
+  }
+ }
+}

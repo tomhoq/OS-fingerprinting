@@ -21,7 +21,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { runner: macos-14, version: macos14 }
           - { runner: macos-15, version: macos15 }
           - { runner: macos-26, version: macos26 }
           - { runner: macos-15-intel, version: macos15 }

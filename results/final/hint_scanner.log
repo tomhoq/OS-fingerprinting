@@ -1,0 +1,26 @@
+seed 0: 600,682 reference connections replayed
+seed 1: 600,682 reference connections replayed
+Hint distance vs scanner traffic (encoder A1+A2+B, export models/v4_nomult/telltale_anchors)
+CIC limit (<= 1% of a held-out family hinted): 0.2805
+scanner limit (<= 1% of scanner-signature reference connections hinted, seed 0): 0.4166
+new limit = min: 0.2805
+
+named = any name (OS, scanner); OS-named = linux/windows/macos; hint@ = share given an OS hint
+
+reference sample seed 0 (the export's sample; limit chosen here)
+  class                     conns   named OS-named hint@CIC hint@new
+  signature (all)          52,201   0.229    0.000    0.000    0.000
+  behaviour only          323,332   0.057    0.029    0.424    0.424
+  other reference         225,149   0.106    0.105    0.129    0.129
+  scanner/masscan             189   0.000    0.000    0.000    0.000
+  scanner/zmap             52,012   0.230    0.000    0.000    0.000
+
+reference sample seed 1 (fresh sample; check)
+  class                     conns   named OS-named hint@CIC hint@new
+  signature (all)          51,809   0.233    0.000    0.000    0.000
+  behaviour only          323,844   0.056    0.029    0.421    0.421
+  other reference         225,029   0.106    0.105    0.128    0.128
+  scanner/masscan             189   0.000    0.000    0.000    0.000
+  scanner/zmap             51,620   0.233    0.000    0.000    0.000
+
+hint distances of scanner-signature connections (seed 0), percentiles 1/5/25/50: 0.417 / 0.417 / 0.417 / 0.417

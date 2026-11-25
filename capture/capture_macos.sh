@@ -70,9 +70,6 @@ for round in $(seq 1 "$ROUNDS"); do
         mark git github.com; limit 60 git ls-remote https://github.com/git/git HEAD >/dev/null 2>&1
     fi
     mark ssh github.com; limit 15 ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=8 git@github.com >/dev/null 2>&1
-    if [ "$round" = 1 ]; then
-        mark packages softwareupdate; limit 180 softwareupdate --list >/dev/null 2>&1
-    fi
 done
 sleep 15
 kill $TCPDUMP 2>/dev/null; wait $TCPDUMP 2>/dev/null; trap - EXIT; caffeinate_stop; restore_ipv6

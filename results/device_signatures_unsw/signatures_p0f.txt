@@ -1,0 +1,191 @@
+
+=== end of capture: summary of 39 endpoints ===
+10.0.0.1:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 2.4.x (Strong)
+  f0p.signature        4:64+0:0:1460:mss*4,1:mss,sok,ts,nop,ws:df,id+:0
+  ja4t.ja4t            5840_2-4-8-1-3_1460_1
+10.0.0.2:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 2.4.x (Strong)
+  f0p.signature        4:64+0:0:1460:mss*4,1:mss,sok,ts,nop,ws:df,id+:0
+  ja4t.ja4t            5840_2-4-8-1-3_1460_1
+10.0.0.3:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 2.4.x (Strong)
+  f0p.signature        4:64+0:0:1460:mss*4,1:mss,sok,ts,nop,ws:df,id+:0
+  ja4t.ja4t            5840_2-4-8-1-3_1460_1
+10.0.0.4:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 2.2.x-3.x (Likely)
+  f0p.signature        4:64+0:0:1460:mss*3,4:mss,sok,ts,nop,ws:df,id+:0
+  ja4t.ja4t            4380_2-4-8-1-3_1460_4
+10.0.0.5:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 2.2.x-3.x (Likely)
+  f0p.signature        4:64+0:0:1460:65535,6:mss,sok,ts,nop,ws:df,id+:0
+  ja4t.ja4t            65535_2-4-8-1-3_1460_6
+10.0.0.6:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 3.1-3.10 (Strong)
+  f0p.signature        4:64+0:0:1460:mss*10,6:mss,sok,ts,nop,ws:df,id+:0
+  ja4t.ja4t            14600_2-4-8-1-3_1460_6
+10.0.0.7:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 2.2.x-3.x (no timestamps) (Likely)
+  f0p.signature        4:64+0:0:1460:mss*4,1:mss,nop,nop,sok,nop,ws:df,id+:0
+  ja4t.ja4t            5840_2-1-1-4-1-3_1460_1
+10.0.0.8:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 2.4.x (Strong)
+  f0p.signature        4:64+0:0:1460:mss*4,2:mss,sok,ts,nop,ws:df,id+:0
+  ja4t.ja4t            5840_2-4-8-1-3_1460_2
+10.0.0.9:40000 [unknown]
+  f0p.distance         0
+  f0p.signature        4:255+0:0:1000:mss*3,0:mss,nop,nop,nop,eol+0::0
+  ja4t.ja4t            3000_2-1-1-1-0_1000_00
+10.0.0.10:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 3.1-3.10 (Strong)
+  f0p.signature        4:64+0:0:1456:mss*10,6:mss,sok,ts,nop,ws:df,id+:0
+  ja4t.ja4t            14560_2-4-8-1-3_1456_6
+10.0.0.11:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 2.4.x (Strong)
+  f0p.signature        4:64+0:0:1460:mss*4,1:mss,sok,ts,nop,ws:df,id+:0
+  ja4t.ja4t            5840_2-4-8-1-3_1460_1
+10.0.0.12:40000 [unknown]
+  f0p.distance         0
+  f0p.signature        4:64+0:0:1460:mss*20,0:mss,sok,ts:df,id+:0
+  ja4t.ja4t            29200_2-4-8_1460_00
+10.0.0.13:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 2.2.x-3.x (barebone) (Weak)
+  f0p.signature        4:255+0:0:1400:mss*6,0:mss::0
+  ja4t.ja4t            8400_2_1400_00
+10.0.0.14:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 2.2.x-3.x (barebone) (Weak)
+  f0p.signature        4:255+0:0:1152:mss*4,0:mss::0
+  ja4t.ja4t            4608_2_1152_00
+10.0.0.15:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 2.2.x-3.x (Likely)
+  f0p.signature        4:64+0:0:1460:65535,6:mss,sok,ts,nop,ws:df,id+:0
+  ja4t.ja4t            65535_2-4-8-1-3_1460_6
+10.0.0.16:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Windows 7 or 8 (Strong)
+  f0p.signature        4:128+0:0:1460:8192,2:mss,nop,ws,nop,nop,sok:df,id+:0
+  ja4t.ja4t            8192_2-1-3-1-1-4_1460_2
+10.0.0.17:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Windows XP (Strong)
+  f0p.signature        4:128+0:0:1460:65535,2:mss,nop,ws,nop,nop,sok:df,id+:0
+  ja4t.ja4t            65535_2-1-3-1-1-4_1460_2
+10.0.0.18:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Windows 7 or 8 (Strong)
+  f0p.signature        4:128+0:0:1460:8192,0:mss,nop,nop,sok:df,id+:0
+  ja4t.ja4t            8192_2-1-1-4_1460_00
+10.0.0.19:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Mac OS X (Likely)
+  f0p.signature        4:64+0:0:1460:65535,5:mss,nop,ws,nop,nop,ts,sok,eol+1:df,id+:0
+  ja4t.ja4t            65535_2-1-3-1-1-8-4-0-0_1460_5
+10.0.0.20:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 2.2.x-3.x (barebone) (Weak)
+  f0p.signature        4:255+0:0:1152:mss*4,0:mss::0
+  ja4t.ja4t            4608_2_1152_00
+10.0.0.21:40000 [unknown]
+  f0p.distance         0
+  f0p.signature        4:64+0:0:1460:8688,0:mss,nop,ws,nop,nop,sok,nop,nop,ts:df,id+:0
+  ja4t.ja4t            8688_2-1-3-1-1-4-1-1-8_1460_00
+10.0.0.22:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 3.x (Likely)
+  f0p.signature        4:64+0:0:1460:mss*10,3:mss,sok,ts,nop,ws:df,id+:0
+  ja4t.ja4t            14600_2-4-8-1-3_1460_3
+10.0.0.23:40000 [unknown]
+  f0p.distance         28
+  f0p.os               Linux 2.2.x-3.x (barebone) (Weak)
+  f0p.signature        4:128+28:0:536:3072,0:mss::0
+  ja4t.ja4t            3072_2_536_00
+10.0.0.24:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Mac OS X (Likely)
+  f0p.signature        4:64+0:0:1460:65535,5:mss,nop,ws,nop,nop,ts,sok,eol+1:df,id+:0
+  ja4t.ja4t            65535_2-1-3-1-1-8-4-0-0_1460_5
+10.0.0.25:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Mac OS X (Likely)
+  f0p.signature        4:64+0:0:1460:65535,5:mss,nop,ws,nop,nop,ts,sok,eol+1:df,id+:0
+  ja4t.ja4t            65535_2-1-3-1-1-8-4-0-0_1460_5
+10.0.0.26:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Mac OS X 10.x (Strong)
+  f0p.signature        4:64+0:0:1460:65535,3:mss,nop,ws,nop,nop,ts,sok,eol+1:df,id+:0
+  ja4t.ja4t            65535_2-1-3-1-1-8-4-0-0_1460_3
+10.0.0.27:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 2.2.x-3.x (Likely)
+  f0p.signature        4:64+0:0:1460:mss*20,4:mss,sok,ts,nop,ws:df,id+:0
+  ja4t.ja4t            29200_2-4-8-1-3_1460_4
+10.0.0.28:40000 [unknown]
+  f0p.distance         0
+  f0p.signature        4:64+0:0:1460:65535,0:mss,sok,eol+1:df,id+:0
+  ja4t.ja4t            65535_2-4-0-0_1460_00
+10.0.0.29:40000 [unknown]
+  f0p.distance         0
+  f0p.signature        4:128+0:0:1460:mss*1,0:mss,nop,nop,nop,eol+0::0
+  ja4t.ja4t            1460_2-1-1-1-0_1460_00
+10.0.0.30:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 2.2.x-3.x (barebone) (Weak)
+  f0p.signature        4:255+0:0:1400:mss*10,0:mss::0
+  ja4t.ja4t            14000_2_1400_00
+10.0.0.31:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 3.x (Likely)
+  f0p.signature        4:64+0:0:1460:mss*10,2:mss,sok,ts,nop,ws:df,id+:0
+  ja4t.ja4t            14600_2-4-8-1-3_1460_2
+10.0.0.32:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 3.x (Likely)
+  f0p.signature        4:64+0:0:1460:mss*10,2:mss,sok,ts,nop,ws:df,id+:0
+  ja4t.ja4t            14600_2-4-8-1-3_1460_2
+10.0.0.33:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 3.x (Weak)
+  f0p.signature        4:64+0:0:1460:mss*10,2:mss,sok,ts,nop,ws:df:0
+  ja4t.ja4t            14600_2-4-8-1-3_1460_2
+10.0.0.34:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 2.2.x-3.x (Likely)
+  f0p.signature        4:64+0:0:1460:65535,6:mss,sok,ts,nop,ws:df,id+:0
+  ja4t.ja4t            65535_2-4-8-1-3_1460_6
+10.0.0.35:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Mac OS X (Likely)
+  f0p.signature        4:64+0:0:1460:65535,5:mss,nop,ws,nop,nop,ts,sok,eol+1:df,id+:0
+  ja4t.ja4t            65535_2-1-3-1-1-8-4-0-0_1460_5
+10.0.0.36:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Mac OS X (Likely)
+  f0p.signature        4:64+0:0:1460:65535,5:mss,nop,ws,nop,nop,ts,sok,eol+1:df,id+:0
+  ja4t.ja4t            65535_2-1-3-1-1-8-4-0-0_1460_5
+10.0.0.37:40000 [unknown]
+  f0p.distance         0
+  f0p.signature        4:64+0:0:1460:8688,0:mss,nop,ws,nop,nop,sok,nop,nop,ts::0
+  ja4t.ja4t            8688_2-1-3-1-1-4-1-1-8_1460_00
+10.0.0.38:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Windows 7 or 8 (Strong)
+  f0p.signature        4:128+0:0:1460:8192,8:mss,nop,ws,nop,nop,sok:df,id+:0
+  ja4t.ja4t            8192_2-1-3-1-1-4_1460_8
+10.0.0.39:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 3.x (Likely)
+  f0p.signature        4:64+0:0:1460:mss*10,3:mss,sok,ts,nop,ws:df,id+:0
+  ja4t.ja4t            14600_2-4-8-1-3_1460_3

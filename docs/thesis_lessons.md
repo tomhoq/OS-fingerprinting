@@ -156,6 +156,102 @@ average of 0.02 (SYN-only) and 1.00 (full); the meaningful numbers are the separ
 attack success = labeled as the imitated OS; any wrong label = attack success + other wrong labels;
 flagged = novel or unnamed (detection signal). Gower with the same features: 0.41 SYN-only.
 
+**D7. Disadvantage of p0f: some generic signatures are too easy to match, so scanner SYNs come out as Linux.**
+- The ZMap SYN is MSS-only, window 65535, TTL 255, no DF, IP ID 54321.
+- It matches `g:unix:Linux:2.2.x-3.x (barebone)`, sig `*:64:0:*:*,0:mss:df,id+:0`.
+  - The wildcard MSS and window leave only the one-option layout to agree.
+  - The missing DF (read as a middlebox) and TTL 255 above 64 are forgiven as a fuzzy match.
+  - The result is Weak, but still a named OS.
+- p0f.fp has an NMap SYN-scan signature, but none for ZMap or Masscan.
+- Numbers:
+  - MAWI 2017-07-03: all 16,432 connections the encoder names `scanner` get this label.
+  - MAWI 2026 day 1: 1,985,672 f0p-linux vs encoder-scanner disagreements (label not broken down).
+- It's the flip side of D4: the wildcards that keep the family right under distortion also accept crafted packets.
+- The encoder separates scanners because the SYN bits (IP ID 54321) and TTL bucket are features.
+- Caveat: both MAWI captures are in the encoder's reference set.
+- Evidence: Telltale `docs/findings/os-coverage-2026-11.md` (`cli/examples/os_stats.rs`, f0p + tcpcluster from
+  `models/v4_nomult`).
+
+**D8. Fusion: full coverage, family always right, versions as honest sets.**
+- Data: all labelled data, 1,100,351 connections in 55 captures (lab, CIC Monday, UNSW daily + IoT, IoT-23).
+- Results:
+
+  | method | OS given | family right | version set has truth | single version, right |
+  |---|---|---|---|---|
+  | f0p | 100% | 100% | 4% | 0% |
+  | tcpcluster | 81% | 100% | 99.3% | 30.8% |
+  | fusion | 100% | 100% | 99.5% | 21.5% |
+
+- Version sets are short: mean size 1.5-2.7.
+- The methods never contradicted each other on labelled data, so fusion's value there is:
+  - f0p's coverage combined with tcpcluster's versions;
+  - narrowing sets with the User-Agent: Windows 7 single-right 31%, Vista 90%.
+- ja4t's single-example OS labels widen fusion's sets (lab single 20.8% vs tcpcluster 50.4%).
+- Caveat: in-sample for the encoder (held-out hosts: D12).
+- Evidence: Telltale `docs/findings/fusion-evaluation-2026-11.md`.
+
+**D9. Checking the User-Agent's OS against the TCP stack catches real spoofing, with no false alarm on labelled data.**
+- Fusion flags `os-inconsistent` when the application layer names another family than the stack.
+  - It's judged on confidence alone: a self-reported claim is flagged but never believed.
+- Labelled data: it fired 74 times in 1.1M connections, all genuine.
+  - The UNSW Samsung Galaxy Tab (Android, Linux stack) sent an iPhone iOS 7.1.1 Safari User-Agent on 65 connections over 13 days.
+  - An Android phone did the same on 9.
+- Limits:
+  - Blind on MAWI: the 96-byte snaplen keeps no User-Agent.
+  - On CIC Friday, the attacks run on real hosts, so User-Agent and stack agree (0 flags).
+  - The honeypot hour has too little HTTP (6 User-Agents, 1 flag: a Linux stack claiming Windows 10).
+- More honeypot HTTP is needed to measure an attacker lie rate.
+
+**D10. Which versions each method gets wrong.**
+- **f0p (p0f.fp, 2012):**
+  - every modern Linux is "2.2.x-3.x" and IoT Linux "2.4.x";
+  - Ubuntu 12-16 are "3.11 and newer";
+  - Windows 8.1/10/Vista are "7 or 8" (right only for 7);
+  - Server 2025 is "NT kernel 5.x".
+- **ja4t:** names single database examples: Debian 12 as "WSL Ubuntu 22.04", Server 2019/2022 as "Windows 10".
+- **tcpcluster:** almost never names a wrong version. It merges look-alikes into sets:
+  - Ubuntu 12/14/16; Windows 7/8.1/10; Fedora 44 + Ubuntu 26.04; Server 2019 + 2022;
+  - macOS 15 + 26 (macOS 26 single 3%);
+  - one miss: `{10|8.1}` lacks 7 for 8% of Windows 7;
+  - single and right: Vista, Server 2025, Debian 12, Android, iOS.
+- **The User-Agent**, when present, has the right version 99-100% of the time.
+- Evidence: Telltale `docs/findings/fusion-evaluation-2026-11-per-version.md`.
+
+**D11. Fusion against a plain majority vote (MAWI 2017, 2.44M connections).**
+- **The scanner rule:** where a vote would call a ZMap/Nmap SYN Linux, fusion withholds the OS.
+  - 24,468 connections (1.0%) in MAWI 2017; 11% of the first 5M packets of MAWI 2026.
+- **Weights decide one-to-one ties:**
+  - 68 decided (strong encoder vs weak p0f);
+  - 93 left ambiguous (strong vs strong, 62.5% < 70%).
+- Real conflicts are rare (161 of 180,045 multi-method connections): weighting is a safeguard. The scanner rule is the big effect.
+- Same pattern verified on the lab: Server 2025's 40 f0p-FreeBSD vs encoder-Windows ties went to Windows, right every time.
+- Evidence: Telltale `docs/findings/fusion-evaluation-2026-11.md`.
+
+**D12. tcpcluster versions on seen vs unseen hosts: about 99% right in-sample, about half right on a held-out host.**
+- The Telltale numbers (D8, D10) are in-sample: the export names clusters, anchors and the fingerprint set with every
+  labeled host (SPEC 9.4.8), so each host is partly named by its own connections.
+- Held out, the host's own tuples name nothing, and a version seen on only one machine can't be named (macOS 15,
+  Vista, Server 2025, Debian 12).
+- Same rule, same data (247,717 real connections, tiers A C, encoder A1+A2+B, epsilon 0.0554, 258 clusters). Version
+  shares are among answered connections from hosts with a version label:
+
+  | setting | OS given | family right | version set has truth | single version, right | wrong | set size |
+  |---|---|---|---|---|---|---|
+  | in-sample (seen host, = Telltale) | 1.000 | 1.000 | 0.995 | 0.298 | 0.005 | 2.18 |
+  | host holdout (unseen host), Strong | 0.702 | 1.000 | 0.524 | 0.138 | 0.476 | 2.05 |
+  | host holdout, Weak | 0.001 | 1.000 | 0.283 | 0.087 | 0.717 | 1.59 |
+  | Telltale (D8, 1.1M connections, 55 captures) | 0.81 | 1.000 | 0.993 | 0.308 | - | - |
+
+- By family (version set has truth / single right): in-sample linux 1.000 / 0.317, macos 1.000 / 0.520,
+  windows 0.989 / 0.249; holdout linux 0.734 / 0.258, macos 0.000 / 0.000, windows 0.306 / 0.000.
+- Path-changed copies (distort.py path group, 1.02M connections) behave the same: in-sample set 0.991, single 0.358
+  (Strong); holdout set 0.569, single 0.167 (Strong), set 0.452, single 0.109 (Weak).
+- The family never depends on the holdout (always 1.000 when answered); only coverage and the version do.
+- For the thesis: quote D8 as the deployed model on traffic it was built from. For a new machine, quote the holdout
+  numbers: a set containing the version half the time, a single right version about one time in seven.
+- Evidence: `results/final/confidence_AC_vsplit/` (holdout), `results/final/confidence_AC_insample/`
+  (`scripts/confidence_eval.py --in-sample`).
+
 ## E. Data and protocol
 
 **E1. Reference era matters.** The CIC Mac's stack (window scale 1 / 3) is nearly absent from 2026 traffic (9 / 32
@@ -463,6 +559,30 @@ Server's anchor), the UNSW Dropcams (-0.75 to -1.00), the Android devices (-0.05
 test hosts are flagged less (0.153 -> 0.085; macOS VMs imitating Windows 1.00 -> 0.03): the replayed Windows tuple
 now matches a real Windows machine's anchor. That is the same effect as the fewer false flags, since a full-stack
 spoof is a real stack; catching it before was the same mechanism as false-flagging an unusual real connection.
+
+**E33. Strong (fingerprint hit) and Weak (encoder) answers are equally right on family; Weak is rare on real traffic
+and mostly carries path-changed connections; the difference shows only at version level.** Deployed lookup order
+(fingerprint, cluster, anchor) under a host holdout: the fingerprint set is the reference plus the other hosts' tuples,
+names and anchors from the other hosts (`scripts/confidence_eval.py`, `results/final/confidence_AC/`, tiers A+C).
+Real connections (247,717): Strong 0.702, Weak 0.001, no name 0.297; family right 1.000 for both. Version set contains
+the true version: Strong 0.52, Weak 0.28. Path-changed copies (distort.py path group, 1.02 M): Strong 0.335, Weak
+0.416 (cluster 0.388, anchor 0.028), no name 0.249; family right 1.000 for both; version right Strong 0.57, Weak 0.45
+(anchor 0.17). The version numbers include versions with a single host, which a holdout can never name right (E28).
+So the confidence level separates version reliability and how much the answer depended on the encoder's tolerance,
+not family correctness; all held-out families here are known families, so an unseen family sharing a known layout
+is not covered by this measurement.
+
+**E34. Signature-labeled scanners never get an OS hint; the OS hints on scanning traffic go to sources labeled only by
+behaviour, which a stack-level limit cannot separate.** Telltale's answer replayed from the exported files on the
+export's reference sample (seed 0) and a fresh one (seed 1), 600,682 connections each
+(`scripts/hint_scanner_threshold.py`, `results/final/hint_scanner/`). Scanner-signature connections (52,201: ZMap
+52,012, Masscan 189): OS-named 0.000, OS hint at 0.2805 0.000; every hint distance is 0.417 (ZMap's IP ID 54321 puts
+it far from every OS member), so the scanner-calibrated limit (<= 1% hinted) is 0.4166 and min(0.2805, 0.4166) leaves
+the CIC limit unchanged. Sources that only behave like scanners (>= 100 destinations, 323,332): OS hint 0.42; other
+reference 0.13. Behaviour cannot calibrate the limit (C4: a scan through an OS socket carries that OS's stack, so many
+of those hints may be right). Tightening the limit instead would cost real hosts: flagged held-out lab connections
+(AC_host) hinted 0.575 at 0.2805 (99.8% naming the true family) but 0.198 at 0.25. Crafted SYNs that resemble no
+signature tool (e.g. MSS-only, TTL 255) are therefore not separable by a distance limit.
 
 ## F. Visualisation
 

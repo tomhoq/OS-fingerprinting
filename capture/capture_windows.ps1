@@ -74,10 +74,6 @@ try {
         }
         if (Get-Command git -ErrorAction SilentlyContinue) { Mark 'git' 'github.com'; git ls-remote https://github.com/git/git HEAD 2>$null | Out-Null }
         if (Get-Command ssh -ErrorAction SilentlyContinue) { Mark 'ssh' 'github.com'; ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=8 git@github.com 2>$null | Out-Null }
-        if ($round -eq 1) {
-            Mark 'packages' 'windows-update'; try { UsoClient.exe StartScan } catch {}
-            Start-Sleep -Seconds 60
-        }
     }
     Start-Sleep -Seconds 15
 }

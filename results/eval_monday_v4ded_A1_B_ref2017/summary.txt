@@ -1,0 +1,45 @@
+Leave-one-host-out on data/test/cic-ids2017/records/cic_monday.jsonl: 132691 labeled connections, 12 hosts
+Reference (unlabeled, clustered first): mawi_20170703.jsonl 300000/2472414, hp-20260928-23.jsonl 692/692
+HDBSCAN min_cluster_size=15 min_samples=5 epsilon=auto (p95 of augmentation distances if auto), purity 0.9
+assignment: nearest cluster member within max(core distance, epsilon) x 1.0
+
+== reference clusters (names when all 12 hosts attach labels)
+method   features  clusters  noise  named  mixed  unnamed  labeled conns in clusters
+encoder  A1+B           149  0.043     21      0      128  132573/132691
+
+== cluster names by provenance (all 12 hosts attach labels; reference labels fill the rest, SPEC 9.4.2)
+method   features    lab signature  unnamed scan-like conflicts  signature clusters whose sources also scan (independent check)
+encoder  A1+B         21         0      128        30         0       -
+scan-like = unnamed clusters whose reference connections come >= 50% from scan-like sources (behaviour is an attribute, never a name)
+circularity: scanner/zmap uses A2 features, scanner/mirai uses A2 features (circular for A1+A2 and A1+A2+B); masscan and behaviour use metadata only
+sources: scanner/zmap: Durumeric et al., USENIX Security 2014, sec. 3 (IP ID = 54321); scanner/masscan: Durumeric et al., USENIX Security 2014, sec. 3 (ip_id = dst_addr ^ dst_port ^ seq); scanner/mirai: Antonakakis et al., USENIX Security 2017, sec. 3 (seq = destination IP); scan behaviour (attribute): Durumeric et al., USENIX Security 2014, sec. 3 (>= N unique addresses on one port)
+epsilon per method/feature set: encoder A1+B=0.1066
+
+== family level   seen-OS hosts: coverage (named or mixed), accuracy on those, unnamed share, scan/c = share given a scanner name (always wrong); unseen-OS hosts: novelty, not mislabeled (novel + unnamed)
+method   features   cov/c  acc/c  unn/c scan/c  cov/h  acc/h  nov/c  nml/c  mixed   set machines  hosts seen/unseen
+encoder  A1+B       0.913  1.000  0.086  0.000  0.910  1.000  0.003  1.000  0.000 1.000   11/12   11/1
+
+== version level   seen-OS hosts: coverage (named or mixed), accuracy on those, unnamed share, scan/c = share given a scanner name (always wrong); unseen-OS hosts: novelty, not mislabeled (novel + unnamed)
+method   features   cov/c  acc/c  unn/c scan/c  cov/h  acc/h  nov/c  nml/c  mixed   set machines  hosts seen/unseen
+encoder  A1+B       1.000  0.998  0.000  0.000  1.000  0.999  0.001  0.501  0.000 2.883    9/12   7/5
+version ceiling (each tuple -> its most frequent version, all labels known; optimistic): A1+B 0.63 (linux 0.47, macos 1.00, windows 0.54)
+set = mean number of versions in the predicted name (1 = a single version); machines = held-out machines whose most frequent outcome is right (unseen OS: novel or unnamed)
+
+== novel pool (novel labeled connections pooled over folds, clustered again)
+method   features     conns  family: clusters noise purity   version: clusters noise purity
+encoder  A1+B           118                2  0.008  1.000                  2  0.008  1.000
+
+== per host, encoder A1+B, family level, scale 1.0
+host            label               conns tuples  seen    cov    acc unnamed
+192.168.10.12   linux/ubuntu16      11309      8  True  1.000  1.000   0.000
+192.168.10.14   windows/10          10665     30  True  1.000  1.000   0.000
+192.168.10.15   windows/10           6988     28  True  1.000  1.000   0.000
+192.168.10.16   linux/ubuntu16       8917      8  True  1.000  1.000   0.000
+192.168.10.17   linux/ubuntu14       7807      8  True  1.000  1.000   0.000
+192.168.10.19   linux/ubuntu14       5734      7  True  1.000  1.000   0.000
+192.168.10.25   macos/unknown       31822     33 False  0.000      -   0.997
+192.168.10.5    windows/8.1         20678     32  True  1.000  1.000   0.000
+192.168.10.50   linux/ubuntu16        276      3  True  1.000  1.000   0.000
+192.168.10.51   linux/ubuntu12       9616      5  True  1.000  1.000   0.000
+192.168.10.8    windows/vista        8822     37  True  0.011  1.000   0.986
+192.168.10.9    windows/7           10057     25  True  1.000  1.000   0.000

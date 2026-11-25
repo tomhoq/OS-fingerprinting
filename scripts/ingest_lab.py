@@ -9,9 +9,17 @@ that shared an IP address stay separate.
 
 Labels come from what was installed, never from the traffic (SPEC 5). The checks only
 warn: a TTL range or option layout unusual for the family needs a look before use.
+
+Traffic a honeypot would never receive is dropped: connections to private addresses (a VM's
+host gateway), connections the OS makes to its own vendor's network (VENDOR_NETS), and
+connections during a "packages" step in tool_log.tsv (update checks, removed from the
+scripts on 2026-11-02 but present in earlier captures).
 """
 import argparse
+import bisect
 import csv
+import datetime
+import ipaddress
 import json
 import os
 import subprocess
@@ -22,6 +30,16 @@ from collections import Counter
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXPECTED_TTL = {"linux": 64, "macos": 64, "windows": 128}
 MIN_CONNECTIONS = 2000
+# OS-initiated connections to the vendor (update, telemetry, push services) never reach a honeypot.
+VENDOR_NETS = {"macos": [ipaddress.ip_network("17.0.0.0/8")]}    # Apple's own /8
+
+
+def tool_at(log_path):
+    """Return a function giving the tool_log.tsv step running at a timestamp."""
+    with open(log_path, newline="") as f:
+        rows = list(csv.DictReader(f, delimiter="	"))
+    times = [datetime.datetime.fromisoformat(r["time"].replace("Z", "+00:00")).timestamp() for r in rows]
+    return lambda ts: rows[bisect.bisect_right(times, ts) - 1]["tool"] if times and ts >= times[0] else None
 
 
 def ttl_top(t):
@@ -37,18 +55,31 @@ def ingest(inst_dir, out, summary):
         print(f"  {inst_dir}: no capture file, skipped")
         return
     label = f"{m['family']}/{m['version']}"
+    vendor = VENDOR_NETS.get(m["family"], [])
+    log_path = os.path.join(inst_dir, "tool_log.tsv")
+    tool = tool_at(log_path) if os.path.exists(log_path) else (lambda ts: None)
     with tempfile.TemporaryDirectory() as tmp:
         lab, rec = os.path.join(tmp, "labels.csv"), os.path.join(tmp, "rec.jsonl")
         with open(lab, "w", newline="") as f:
             csv.writer(f).writerows([a, label] for a in m["addresses"])
         subprocess.run([sys.executable, os.path.join(HERE, "extract_connections.py"), cap, "-o", rec, "--labels", lab,
                         "--only-labeled", "--progress", "0"], check=True, stderr=subprocess.DEVNULL)
-        n, ttl, layout, hs, ja, v6 = 0, Counter(), Counter(), 0, Counter(), 0
+        n, ttl, layout, hs, ja, v6, local, own, pkg = 0, Counter(), Counter(), 0, Counter(), 0, 0, 0, 0
         with open(rec) as f:
             for line in f:
                 r = json.loads(line)
                 if ":" in r["dst"]:                      # lab data is IPv4 only (README rule 6)
                     v6 += 1
+                    continue
+                dst = ipaddress.ip_address(r["dst"])
+                if dst.is_private:                       # e.g. a VM's host gateway: never on the internet
+                    local += 1
+                    continue
+                if any(dst in net for net in vendor):
+                    own += 1
+                    continue
+                if tool(r["ts"]) == "packages":
+                    pkg += 1
                     continue
                 r["host"] = m["instance_id"]
                 out.write(json.dumps(r) + "\n")
@@ -61,6 +92,12 @@ def ingest(inst_dir, out, summary):
     warn = []
     if v6:
         warn.append(f"{v6} IPv6 connections dropped")
+    if local:
+        warn.append(f"{local} connections to private addresses dropped")
+    if own:
+        warn.append(f"{own} connections to the vendor's network dropped")
+    if pkg:
+        warn.append(f"{pkg} connections during the packages step dropped")
     if n < MIN_CONNECTIONS:
         warn.append(f"only {n} connections (aim for {MIN_CONNECTIONS})")
     if n and hs / n < 0.7:

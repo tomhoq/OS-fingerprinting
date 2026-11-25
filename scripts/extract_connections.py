@@ -101,11 +101,13 @@ def ip_fields(ip):
 
 
 class Extractor:
-    def __init__(self, out, timeout, labels, only_labeled, syn_only=False, mac_labels=None):
+    def __init__(self, out, timeout, labels, only_labeled, syn_only=False, mac_labels=None, retrans_window=130.0):
         self.out, self.timeout, self.syn_only = out, timeout, syn_only
         self.labels, self.only_labeled = labels, only_labeled
         self.mac_labels = mac_labels or {}               # mac hex -> (label, host)
         self.pending = {}                                # (cip, cport, sip, sport) -> state
+        self.retrans_window = retrans_window
+        self.unanswered = {}                             # key -> (isn, first SYN ts) of emitted unanswered SYNs
         self.n_emitted = self.n_packets = 0
         self.last_sweep = 0.0
 
@@ -133,11 +135,15 @@ class Extractor:
             st["hs"] = None
         elif st["hs"] is None and st["synack"]:            # server answered, client never did
             st["hs"] = {"outcome": "NONE", "ack_window_bytes": None, "ack_ttl": None, "ack_ipid": None}
+        if not st["synack"] and st["hs"] is None:
+            self.unanswered[key] = (st["isn"], st["ts"])
         self.emit(st)
 
     def sweep(self, now):
         for key in [k for k, st in self.pending.items() if now - st["ts"] > self.timeout]:
             self.finish(key)
+        for key in [k for k, (_, t) in self.unanswered.items() if now - t > self.retrans_window]:
+            del self.unanswered[key]
 
     # -------------------------------------------------------------- packets
     def packet(self, ts, ip, src_mac=None):
@@ -160,9 +166,12 @@ class Extractor:
         if flags & F_SYN and not flags & F_ACK:
             if fwd in self.pending:
                 st = self.pending[fwd]
-                if not st["synack"] and tcp.seq == st["isn"]:
-                    return                               # retransmission
+                if tcp.seq == st["isn"]:
+                    return                               # retransmission (also after a SYN-ACK the client didn't get)
                 self.finish(fwd)                         # port reuse: close the old one
+            elif self.unanswered.get(fwd, (None,))[0] == tcp.seq:
+                return                                   # late retransmission of an unanswered SYN already emitted
+                                                         # (macOS drops WS and TS from later retries)
             toks, mss, ws, tsv, tse, eol_pad = parse_options(bytes(tcp.opts))
             isn_eq_dst = len(dst_raw) == 4 and tcp.seq == struct.unpack("!I", dst_raw)[0]
             syn = {"window": tcp.win, "mss": mss, "wscale": ws, "options": toks, "eol_pad": eol_pad,
@@ -265,11 +274,32 @@ def load_mac_labels(path):
                 for r in csv.DictReader(f) if r["mac"].strip() and r["label"].strip()}
 
 
+class RetransFilter:
+    """Drops records that repeat an earlier record's SYN: same 4-tuple and ISN within `window` seconds.
+    Records extracted before the Extractor fix of 2026-11-02 contain them (docs/thesis_lessons.md E17)."""
+
+    def __init__(self, window=130.0):
+        self.window, self.first, self.dropped = window, {}, 0
+
+    def keep(self, r):
+        if r.get("isn") is None:
+            return True
+        k = (r["conn_id"].rsplit("@", 1)[0], r["isn"])
+        t = self.first.get(k)
+        if t is not None and abs(r["ts"] - t) <= self.window:
+            self.dropped += 1
+            return False
+        self.first[k] = r["ts"]
+        return True
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("pcaps", nargs="+")
     ap.add_argument("-o", "--output", required=True)
     ap.add_argument("--timeout", type=float, default=10.0, help="seconds to wait for the handshake reply")
+    ap.add_argument("--retrans-window", type=float, default=130.0,
+                    help="seconds during which a repeat of an unanswered SYN (same 4-tuple and ISN) is not a new connection")
     ap.add_argument("--labels", help="CSV ip,label")
     ap.add_argument("--labels-mac", help="CSV mac,label,host: label by the SYN's source MAC (Ethernet captures)")
     ap.add_argument("--only-labeled", action="store_true")
@@ -280,7 +310,8 @@ def main():
     a = ap.parse_args()
 
     with open(a.output, "w") as out:
-        ex = Extractor(out, a.timeout, load_labels(a.labels), a.only_labeled, a.syn_only, load_mac_labels(a.labels_mac))
+        ex = Extractor(out, a.timeout, load_labels(a.labels), a.only_labeled, a.syn_only, load_mac_labels(a.labels_mac),
+                       a.retrans_window)
         frames, t0 = 0, time.time()
         for path in a.pcaps:                             # files should be in time order
             for ts, buf, lt in read_frames(path):

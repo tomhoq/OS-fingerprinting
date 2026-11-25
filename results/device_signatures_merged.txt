@@ -1,0 +1,216 @@
+
+unsw-august-door-bell: 641940 connections, handshake 89%, 4 signatures
+   100%  win 14600 mss 1460 scale 5 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 3.1-3.10
+     0%  win 14600 mss 1460 scale 5 ttl<=64 DF id0  MSS,SOK,TS,NOP,WS  p0f: Linux 3.1-3.10
+     0%  win 21258 mss None scale None ttl<=64 DF  OTHER  p0f: None
+
+unsw-wemo-motion: 366468 connections, handshake 100%, 2 signatures
+   100%  win 5840 mss 1460 scale 1 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 2.4.x
+     0%  win 5840 mss 1460 scale 1 ttl<=64 DF id0  MSS,SOK,TS,NOP,WS  p0f: Linux 2.4.x
+
+unsw-amazon-echo: 95132 connections, handshake 100%, 1 signatures
+   100%  win 4380 mss 1460 scale 4 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 2.2.x-3.x
+
+unsw-ihome: 76525 connections, handshake 78%, 3 signatures
+   100%  win 14000 mss 1400 scale None ttl<=255 noDF  MSS  p0f: Linux 2.2.x-3.x (barebone)
+     0%  win 14000 mss 1400 scale None ttl<=255 noDF id0  MSS  p0f: Linux 2.2.x-3.x (barebone)
+     0%  win 14000 mss None scale None ttl<=255 noDF  OTHER  p0f: None
+
+unsw-netatmo-welcome: 50130 connections, handshake 53%, 1 signatures
+   100%  win 14560 mss 1456 scale 6 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 3.1-3.10
+
+192.168.10.25: 31797 connections, handshake 100%, 2 signatures
+    94%  win 65535 mss 1460 scale 1 ttl<=64 DF  MSS,NOP,WS,NOP,NOP,TS,SOK  p0f: Mac OS X 10.x
+     6%  win 65535 mss 1460 scale 3 ttl<=64 DF  MSS,NOP,WS,NOP,NOP,TS,SOK  p0f: Mac OS X 10.x
+
+unsw-wemo-switch: 29991 connections, handshake 99%, 3 signatures
+   100%  win 5840 mss 1460 scale 1 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 2.4.x
+     0%  win 65535 mss 1360 scale 6 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 2.2.x-3.x
+     0%  win 65535 mss 1460 scale 6 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 2.2.x-3.x
+
+unsw-samsung-smartcam: 29221 connections, handshake 99%, 1 signatures
+   100%  win 5840 mss 1460 scale 2 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 2.4.x
+
+unsw-withings-aura: 21155 connections, handshake 100%, 2 signatures
+   100%  win 29200 mss 1460 scale 4 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 2.2.x-3.x
+     0%  win 20306 mss None scale None ttl<=64 DF  -  p0f: None
+
+unsw-belkin-camera: 20657 connections, handshake 100%, 2 signatures
+   100%  win 5840 mss 1460 scale 2 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 2.4.x
+     0%  win 5840 mss 1460 scale 2 ttl<=64 DF id0  MSS,SOK,TS,NOP,WS  p0f: Linux 2.4.x
+
+192.168.10.5: 20524 connections, handshake 99%, 3 signatures
+   100%  win 8192 mss 1460 scale 8 ttl<=128 DF  MSS,NOP,WS,NOP,NOP,SOK  p0f: Windows 7 or 8
+     0%  win 65535 mss 1460 scale 8 ttl<=128 DF  MSS,NOP,WS,NOP,NOP,SOK  p0f: Windows NT kernel 5.x
+     0%  win 8192 mss 1460 scale 8 ttl<=128 DF id0  MSS,NOP,WS,NOP,NOP,SOK  p0f: Windows 7 or 8
+
+unsw-netatmo-weather: 17123 connections, handshake 99%, 1 signatures
+   100%  win 3000 mss 1000 scale None ttl<=255 noDF  MSS,NOP,NOP,NOP  p0f: None
+
+unsw-philips-hue: 16970 connections, handshake 91%, 2 signatures
+   100%  win 29200 mss 1460 scale 3 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 2.2.x-3.x
+     0%  win 29200 mss 1460 scale 3 ttl<=64 DF id0  MSS,SOK,TS,NOP,WS  p0f: Linux 2.2.x-3.x
+
+unsw-galaxy-tab: 15870 connections, handshake 95%, 2 signatures
+   100%  win 65535 mss 1460 scale 6 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 2.2.x-3.x
+     0%  win 65535 mss 1440 scale 6 ttl<=64 noDF  MSS,SOK,TS,NOP,WS  p0f: None
+
+unsw-laptop: 15639 connections, handshake 98%, 4 signatures
+    98%  win 8192 mss 1460 scale 2 ttl<=128 DF  MSS,NOP,WS,NOP,NOP,SOK  p0f: Windows 7 or 8
+     1%  win 8192 mss 1440 scale 2 ttl<=64 noDF  MSS,NOP,WS,NOP,NOP,SOK  p0f: None
+     1%  win 8192 mss 1460 scale 8 ttl<=128 DF  MSS,NOP,WS,NOP,NOP,SOK  p0f: Windows 7 or 8
+
+192.168.10.12: 11255 connections, handshake 99%, 1 signatures
+   100%  win 29200 mss 1460 scale 7 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 3.11 and newer
+
+192.168.10.14: 10541 connections, handshake 99%, 2 signatures
+   100%  win 8192 mss 1460 scale 8 ttl<=128 DF  MSS,NOP,WS,NOP,NOP,SOK  p0f: Windows 7 or 8
+     0%  win 65535 mss 1460 scale 8 ttl<=128 DF  MSS,NOP,WS,NOP,NOP,SOK  p0f: Windows NT kernel 5.x
+
+192.168.10.9: 9994 connections, handshake 99%, 1 signatures
+   100%  win 8192 mss 1460 scale 8 ttl<=128 DF  MSS,NOP,WS,NOP,NOP,SOK  p0f: Windows 7 or 8
+
+192.168.10.51: 9559 connections, handshake 99%, 1 signatures
+   100%  win 29200 mss 1460 scale 7 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 3.11 and newer
+
+192.168.10.16: 8821 connections, handshake 99%, 1 signatures
+   100%  win 29200 mss 1460 scale 7 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 3.11 and newer
+
+192.168.10.8: 8673 connections, handshake 98%, 4 signatures
+   100%  win 8192 mss 1460 scale 2 ttl<=128 DF  MSS,NOP,WS,NOP,NOP,SOK  p0f: Windows 7 or 8
+     0%  win 8192 mss 1460 scale 8 ttl<=128 DF  MSS,NOP,WS,NOP,NOP,SOK  p0f: Windows 7 or 8
+     0%  win 8192 mss 1460 scale None ttl<=128 DF  MSS,NOP,NOP,SOK  p0f: Windows 7 or 8
+
+192.168.10.17: 7726 connections, handshake 99%, 1 signatures
+   100%  win 29200 mss 1460 scale 7 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 3.11 and newer
+
+192.168.10.15: 6954 connections, handshake 99%, 3 signatures
+   100%  win 8192 mss 1460 scale 8 ttl<=128 DF  MSS,NOP,WS,NOP,NOP,SOK  p0f: Windows 7 or 8
+     0%  win 65535 mss 1460 scale 8 ttl<=128 DF  MSS,NOP,WS,NOP,NOP,SOK  p0f: Windows NT kernel 5.x
+     0%  win 8192 mss 1460 scale 8 ttl<=128 DF id0  MSS,NOP,WS,NOP,NOP,SOK  p0f: Windows 7 or 8
+
+ubuntu2604-a: 6835 connections, handshake 100%, 2 signatures
+   100%  win 64240 mss 1460 scale 8 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 2.2.x-3.x
+     0%  win 64240 mss 1460 scale 8 ttl<=64 DF  MSS,SOK,TS,NOP,WS,TFO,NOP,NOP  p0f: None
+
+server2019-a: 6791 connections, handshake 99%, 3 signatures
+   100%  win 64240 mss 1460 scale 8 ttl<=128 DF  MSS,NOP,WS,NOP,NOP,SOK  p0f: Windows NT kernel
+     0%  win 65535 mss 1460 scale 8 ttl<=128 DF  MSS,NOP,WS,NOP,NOP,SOK  p0f: Windows NT kernel 5.x
+     0%  win 65160 mss 1460 scale 8 ttl<=128 DF  MSS,NOP,WS,SOK,TS  p0f: None
+
+debian12-a: 6056 connections, handshake 100%, 1 signatures
+   100%  win 64240 mss 1460 scale 7 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 2.2.x-3.x
+
+unsw-withings-baby-monitor: 5586 connections, handshake 100%, 1 signatures
+   100%  win 5840 mss 1460 scale 1 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 2.4.x
+
+192.168.10.19: 5578 connections, handshake 99%, 1 signatures
+   100%  win 29200 mss 1460 scale 7 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 3.11 and newer
+
+server2022-a: 5424 connections, handshake 99%, 3 signatures
+   100%  win 64240 mss 1460 scale 8 ttl<=128 DF  MSS,NOP,WS,NOP,NOP,SOK  p0f: Windows NT kernel
+     0%  win 65160 mss 1460 scale 8 ttl<=128 DF  MSS,NOP,WS,SOK,TS  p0f: None
+     0%  win 65535 mss 1460 scale 8 ttl<=128 DF  MSS,NOP,WS,NOP,NOP,SOK  p0f: Windows NT kernel 5.x
+
+macos15-a: 5219 connections, handshake 96%, 3 signatures
+   100%  win 65535 mss 1460 scale 6 ttl<=64 DF id0  MSS,NOP,WS,NOP,NOP,TS,SOK  p0f: Mac OS X
+     0%  win 0 mss 1460 scale 6 ttl<=64 DF id0  MSS,NOP,WS,NOP,NOP,TS,SOK  p0f: None
+     0%  win 65535 mss 1460 scale 6 ttl<=64 DF id0  MSS,NOP,WS,NOP,NOP,TS,SOK,TFO  p0f: Mac OS X
+
+unsw-triby-speaker: 4815 connections, handshake 35%, 1 signatures
+   100%  win 29200 mss 1460 scale None ttl<=64 DF  MSS,SOK,TS  p0f: None
+
+unsw-macbook: 4308 connections, handshake 95%, 4 signatures
+    97%  win 65535 mss 1460 scale 5 ttl<=64 DF  MSS,NOP,WS,NOP,NOP,TS,SOK  p0f: Mac OS X
+     1%  win 65535 mss 1440 scale 5 ttl<=64 noDF  MSS,NOP,WS,NOP,NOP,TS,SOK  p0f: None
+     1%  win 65535 mss 1460 scale 3 ttl<=64 DF  MSS,NOP,WS,NOP,NOP,TS,SOK  p0f: Mac OS X 10.x
+
+unsw-tplink-camera: 4226 connections, handshake 100%, 1 signatures
+   100%  win 5840 mss 1460 scale 1 ttl<=64 DF  MSS,NOP,NOP,SOK,NOP,WS  p0f: Linux 2.2.x-3.x (no timestamps)
+
+macos26-a: 4144 connections, handshake 96%, 3 signatures
+   100%  win 65535 mss 1460 scale 6 ttl<=64 DF id0  MSS,NOP,WS,NOP,NOP,TS,SOK  p0f: Mac OS X
+     0%  win 65535 mss 1460 scale 6 ttl<=64 DF id0  MSS,NOP,WS,NOP,NOP,TS,SOK,TFO  p0f: Mac OS X
+     0%  win 0 mss 1460 scale 6 ttl<=64 DF id0  MSS,NOP,WS,NOP,NOP,TS,SOK  p0f: None
+
+unsw-insteon-camera-wired: 4073 connections, handshake 100%, 2 signatures
+   100%  win 14600 mss 1460 scale 2 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 3.x
+     0%  win 14600 mss 1460 scale 2 ttl<=64 DF id0  MSS,SOK,TS,NOP,WS  p0f: Linux 3.x
+
+server2025-a: 3528 connections, handshake 100%, 2 signatures
+    99%  win 65535 mss 1460 scale 8 ttl<=128 DF  MSS,NOP,WS,NOP,NOP,SOK  p0f: Windows NT kernel 5.x
+     1%  win 65535 mss 1460 scale 8 ttl<=128 DF  MSS,NOP,WS,SOK,TS  p0f: FreeBSD
+
+unsw-pixstar-frame: 2542 connections, handshake 70%, 1 signatures
+   100%  win 14600 mss 1460 scale 6 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 3.1-3.10
+
+fedora44-a: 2351 connections, handshake 100%, 3 signatures
+   100%  win 64240 mss 1460 scale 8 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 2.2.x-3.x
+     0%  win 64240 mss 1460 scale 8 ttl<=64 DF  MSS,SOK,TS,NOP,WS,TFO,NOP,NOP  p0f: None
+     0%  win 64240 mss 1460 scale 8 ttl<=64 DF  MSS,SOK,TS,NOP,WS,OTHER  p0f: Linux 2.2.x-3.x
+
+unsw-android-phone-2: 1991 connections, handshake 77%, 1 signatures
+   100%  win 65535 mss 1460 scale 6 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 2.2.x-3.x
+
+unsw-smartthings: 1382 connections, handshake 4%, 2 signatures
+    89%  win 512 mss 536 scale None ttl<=128 noDF  MSS  p0f: Linux 2.2.x-3.x (barebone)
+    11%  win 3072 mss 536 scale None ttl<=128 noDF  MSS  p0f: Linux 2.2.x-3.x (barebone)
+
+unsw-awair-air-quality: 834 connections, handshake 99%, 1 signatures
+   100%  win 7168 mss 1460 scale None ttl<=128 noDF  MSS  p0f: None
+
+unsw-nest-protect: 692 connections, handshake 100%, 1 signatures
+   100%  win 4608 mss 1152 scale None ttl<=255 noDF  MSS  p0f: Linux 2.2.x-3.x (barebone)
+
+unsw-tplink-plug: 544 connections, handshake 99%, 1 signatures
+   100%  win 5840 mss 1460 scale 1 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 2.4.x
+
+iot23-192.168.2.3: 345 connections, handshake 100%, 1 signatures
+   100%  win 65535 mss 1460 scale 6 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 2.2.x-3.x
+
+unsw-android-phone-1: 327 connections, handshake 95%, 1 signatures
+   100%  win 65535 mss 1460 scale 6 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 2.2.x-3.x
+
+unsw-withings-scale: 287 connections, handshake 100%, 1 signatures
+   100%  win 8400 mss 1400 scale None ttl<=255 noDF  MSS  p0f: Linux 2.2.x-3.x (barebone)
+
+unsw-hp-printer: 263 connections, handshake 91%, 3 signatures
+    57%  win 8688 mss 1460 scale 0 ttl<=64 DF  MSS,NOP,WS,NOP,NOP,SOK,NOP,NOP,TS  p0f: None
+    25%  win 8688 mss 1460 scale 0 ttl<=64 noDF  MSS,NOP,WS,NOP,NOP,SOK,NOP,NOP,TS  p0f: None
+    18%  win 8568 mss 1440 scale 0 ttl<=64 noDF  MSS,NOP,WS,NOP,NOP,SOK,NOP,NOP,TS  p0f: None
+
+192.168.10.50: 262 connections, handshake 95%, 1 signatures
+   100%  win 29200 mss 1460 scale 7 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 3.11 and newer
+
+unsw-dropcam: 251 connections, handshake 84%, 5 signatures
+    98%  win 14600 mss 1460 scale 3 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 3.x
+     0%  win 12590 mss None scale None ttl<=64 DF  -  p0f: None
+     0%  win 61834 mss None scale None ttl<=64 DF  OTHER  p0f: None
+
+unsw-macbook-or-iphone: 182 connections, handshake 95%, 1 signatures
+   100%  win 65535 mss 1460 scale 5 ttl<=64 DF  MSS,NOP,WS,NOP,NOP,TS,SOK  p0f: Mac OS X
+
+unsw-lifx-bulb: 142 connections, handshake 97%, 1 signatures
+   100%  win 1460 mss 1460 scale None ttl<=128 noDF  MSS,NOP,NOP,NOP  p0f: None
+
+iot23-192.168.1.132: 141 connections, handshake 100%, 1 signatures
+   100%  win 29200 mss 1460 scale 3 ttl<=64 DF  MSS,NOP,NOP,SOK,NOP,WS  p0f: Linux 2.2.x-3.x (no timestamps)
+
+unsw-ring-door-bell: 106 connections, handshake 100%, 1 signatures
+   100%  win 33580 mss 1460 scale None ttl<=128 noDF  MSS,NOP,NOP,NOP  p0f: None
+
+unsw-hello-barbie: 80 connections, handshake 100%, 1 signatures
+   100%  win 17520 mss 1460 scale 7 ttl<=255 noDF  MSS,NOP,WS  p0f: None
+
+unsw-iphone: 39 connections, handshake 92%, 2 signatures
+    97%  win 65535 mss 1460 scale 5 ttl<=64 DF  MSS,NOP,WS,NOP,NOP,TS,SOK  p0f: Mac OS X
+     3%  win 65535 mss 1460 scale 5 ttl<=64 DF  MSS,NOP,WS,NOP,NOP,TS,SOK,TFO  p0f: Mac OS X
+
+unsw-nest-dropcam: 29 connections, handshake 100%, 1 signatures
+   100%  win 14600 mss 1460 scale 3 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 3.x
+
+unsw-blipcare-bp: 13 connections, handshake 100%, 1 signatures
+   100%  win 4608 mss 1152 scale None ttl<=255 noDF  MSS  p0f: Linux 2.2.x-3.x (barebone)
+
+unsw-insteon-camera-wifi: 1 connections, handshake 100%, 1 signatures
+   100%  win 14600 mss 1460 scale 2 ttl<=64 DF  MSS,SOK,TS,NOP,WS  p0f: Linux 3.x

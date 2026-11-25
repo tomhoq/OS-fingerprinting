@@ -1,0 +1,22 @@
+1,024,290 path-changed connections
+epsilon 0.0554, 258 clusters
+Strong vs Weak, host holdout, encoder A1+A2+B (epsilon 0.0554, 258 clusters), tiers A C
+strong = exact tuple seen (reference or other labeled hosts) and named; weak = unseen, named by encoder
+(cluster or anchor); none = no name. Family share right among answered; version among hosts with versions.
+
+real connections: 247,717 connections
+  confidence        share family right version right no version version wrong
+  strong            0.702       1.0000         0.524      0.000         0.476
+  weak              0.001       1.0000         0.283      0.000         0.717
+    weak via cluster  0.001       1.0000         0.307      0.000         0.693
+    weak via anchor  0.000       1.0000         0.240      0.000         0.760
+  none              0.297
+
+path-changed copies (distort.py path group): 1,024,290 connections
+  confidence        share family right version right no version version wrong
+  strong            0.335       1.0000         0.569      0.001         0.429
+  weak              0.416       1.0000         0.452      0.001         0.547
+    weak via cluster  0.388       1.0000         0.474      0.001         0.525
+    weak via anchor  0.028       1.0000         0.168      0.000         0.832
+  none              0.249
+

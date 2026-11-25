@@ -1,0 +1,13 @@
+
+=== end of capture: summary of 2 endpoints ===
+10.0.0.1:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 2.2.x-3.x (no timestamps) (Likely)
+  f0p.signature        4:64+0:0:1460:mss*20,3:mss,nop,nop,sok,nop,ws:df,id+:0
+  ja4t.device          Phillips Hue Bridge V2 (Strong)
+  ja4t.ja4t            29200_2-1-1-4-1-3_1460_3
+10.0.0.2:40000 [unknown]
+  f0p.distance         0
+  f0p.os               Linux 2.2.x-3.x (Likely)
+  f0p.signature        4:64+0:0:1460:65535,6:mss,sok,ts,nop,ws:df,id+:0
+  ja4t.ja4t            65535_2-4-8-1-3_1460_6

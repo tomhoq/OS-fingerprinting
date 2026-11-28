@@ -173,20 +173,21 @@ flagged = novel or unnamed (detection signal). Gower with the same features: 0.4
   `models/v4_nomult`).
 
 **D8. Fusion: full coverage, family always right, versions as honest sets.**
-- Data: all labelled data, 1,100,351 connections in 55 captures (lab, CIC Monday, UNSW daily + IoT, IoT-23).
+- Data: all labelled data, 1,100,351 connections in 56 captures (lab, CIC Monday, UNSW daily + IoT, IoT-23).
 - Results:
 
   | method | OS given | family right | version set has truth | single version, right |
   |---|---|---|---|---|
   | f0p | 100% | 100% | 4% | 0% |
   | tcpcluster | 81% | 100% | 99.3% | 30.8% |
-  | fusion | 100% | 100% | 99.5% | 21.5% |
+  | fusion | 100% | 100% | 99.3% | 29.2% |
 
 - Version sets are short: mean size 1.5-2.7.
 - The methods never contradicted each other on labelled data, so fusion's value there is:
   - f0p's coverage combined with tcpcluster's versions;
   - narrowing sets with the User-Agent: Windows 7 single-right 31%, Vista 90%.
 - ja4t's single-example OS labels widen fusion's sets (lab single 20.8% vs tcpcluster 50.4%).
+- Distribution names are versions: after fixing fusion to keep `android`/`ios` below the family, its single-right rate on Android rose from 15% to 95% (pooled 21.5% to 29.2%).
 - Caveat: in-sample for the encoder (held-out hosts: D12).
 - Evidence: Telltale `docs/findings/fusion-evaluation-2026-11.md`.
 

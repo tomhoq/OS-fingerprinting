@@ -585,6 +585,22 @@ of those hints may be right). Tightening the limit instead would cost real hosts
 (AC_host) hinted 0.575 at 0.2805 (99.8% naming the true family) but 0.198 at 0.25. Crafted SYNs that resemble no
 signature tool (e.g. MSS-only, TTL 255) are therefore not separable by a distance limit.
 
+**E35. OS coverage on backbone traffic is inflated by one crafted SYN that copies Windows' option layout at TTL 64;
+a check of the layout against the initial TTL removes it and flags no labeled host.** Telltale (v4_nomult export with
+anchors, f0p, ja4t, scanner, fusion) on the 5M-packet MAWI 2026 slice, 750,480 SYN-started sessions: 292,452 are IPv4
+SYNs with Windows' layout (mss,nop,ws,nop,nop,sok) received at TTL <= 64, from 3,624 sources (92% with scanner
+behaviour), almost none completing a handshake. Windows sends at 128 and TTL only falls, so these left at 64. f0p
+called them Windows NT 5.x, the tcpcluster hint Windows (encoder cluster 95, unnamed), and fusion Windows: 41.2% of
+all sessions. In the labeled data (785,219 connections) each layout came from one family at one initial TTL (Windows
+layout: 8 hosts, 128; the two Linux layouts: 23 and 2 hosts, 64; macOS: 6 hosts, 64). Rule (Telltale `scanner` method, `layout-ttl`, IPv4
+only, `client` scanner only when no handshake completed), same binary with the rule on and off
+(`D:\Documents\telltale-stats\layout-ttl-eval\`, `compare.txt`, `fusion_shares.txt`): MAWI 2026 fusion Windows
+0.412 -> 0.022, scanner verdict 0.913 -> 0.934; MAWI 2017 432 sessions flagged, 393 claimed; honeypot 64 / 64
+(Windows 0.105 -> 0.010); flagged on the 8 lab VMs, CIC Monday, CIC Friday (attacker and victim), IoT-23 and 20 UNSW
+days: 0. IPv6 is excluded because its hop limit follows the router's advertisement (RFC 4861): before that, a UNSW
+laptop's Windows SYNs over IPv6 at 64 were flagged (136 sessions, all completing the handshake, so never claimed).
+p0f.fp lists Solaris 10 with the Windows layout at 64 (window 34 x MSS, scale 0); no such SYN is in either MAWI slice.
+
 ## F. Visualisation
 
 **F1. A 2-D projection of the reference shows scanners, not stacks.** PC1 carries 88% of the variance (essentially

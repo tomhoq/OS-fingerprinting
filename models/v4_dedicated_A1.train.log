@@ -1,0 +1,23 @@
+train: 3150689 connections -> 66222 unique feature tuples
+family cap 3200: 67 families, 2 capped, 66222 -> 10609 unique tuples
+    capped   57604 -> 3200  layout=MSS  ttl<=128
+    capped    4409 -> 3200  layout=(none)  ttl<=64
+encoder parameters: 34,575, batch size 512
+step   250  loss 2.762  emb-std 0.088  (28s)
+step   500  loss 2.473  emb-std 0.096  (42s)
+step   750  loss 2.295  emb-std 0.101  (56s)
+step  1000  loss 2.138  emb-std 0.103  (70s)
+step  1250  loss 2.160  emb-std 0.106  (83s)
+step  1500  loss 2.174  emb-std 0.107  (98s)
+step  1750  loss 2.080  emb-std 0.107  (112s)
+step  2000  loss 2.017  emb-std 0.107  (126s)
+step  2250  loss 1.983  emb-std 0.108  (140s)
+step  2500  loss 1.956  emb-std 0.108  (154s)
+step  2750  loss 1.941  emb-std 0.108  (168s)
+step  3000  loss 1.958  emb-std 0.108  (181s)
+D:\Documents\new-method\scripts\train_encoder.py:538: DeprecationWarning: You are using the legacy TorchScript-based ONNX export. Starting in PyTorch 2.9, the new torch.export-based ONNX exporter has become the default. Learn more about the new export logic: https://docs.pytorch.org/docs/stable/onnx_export.html. For exporting control flow: https://pytorch.org/tutorials/beginner/onnx/export_control_flow_model_to_onnx_tutorial.html
+  torch.onnx.export(
+D:\Documents\new-method\.venv\Lib\site-packages\torch\onnx\_internal\torchscript_exporter\symbolic_opset9.py:4604: UserWarning: Exporting a model to ONNX with a batch_size other than 1, with a variable length with GRU can cause an error when running the ONNX model with a different batch size. Make sure to save the model with a batch size of 1, or define the initial states (h0/c0) as inputs of the model. 
+  return _generic_rnn(
+exported encoder.onnx
+saved to models/v4_dedicated_A1

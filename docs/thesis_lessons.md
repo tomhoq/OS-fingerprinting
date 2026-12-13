@@ -136,6 +136,13 @@ server offered window scaling.
 0.00 for exact match, Gower and the encoder in all ten tuning scenarios (changes to identity features are
 flagged). Random forest: 81% of Linux connections with timestamps or SACK off labeled Windows; the Mac always
 wrong. Evidence: distortion results, tuning group.
+- Final setup (2026-12-13, all 32 hosts held out, same setup as path_AC; `results/final/tuning_AC`): Gower and
+  the encoder still never fooled. The forest's errors move: Windows with timestamps on 0.89 fooled, Windows
+  window scaling off 0.15, Linux TTL 128 and ECN on 0.01; Linux timestamps or SACK off and macOS TTL 128 now
+  right. p0f is fooled too, rarely: Windows timestamps on 0.12, Linux window scaling off 0.01. Encoder A1+A2+B
+  flags nearly every tuned connection (only Windows timestamps on 0.10 named); A1 names 0.77-0.88 of TTL/ECN
+  changes (undistorted 0.84). The validation-era numbers above (CIC hosts, 2017 reference) are superseded.
+  The run needed a guard in `distortion_eval.py` for a scenario that changed none of a host's connections.
 
 **D3. A closed-set supervised model reaches full coverage by always guessing.** Random forest: coverage 1.000 on
 known OSes, but the unseen Mac is 100% mislabeled (31,801 connections -> Windows, 75% of trees voting Windows on

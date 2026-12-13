@@ -1,0 +1,14 @@
+247717 labeled + 600682 reference connections -> 52078 tuples
+52078 raw keys for 52078 feature tuples (raw key -> features checked)
+epsilon 0.0554, 258 clusters, 37521 member tuples
+search table: 646 named members + 4262 blocking unnamed of 37521 members
+known {'tuples': 52078, 'named_by_full_search': 1135, 'pruned_float64_differs': 0, 'pruned_float32_differs': 0}
+augmented {'tuples': 20000, 'named_by_full_search': 430, 'pruned_float64_differs': 0, 'pruned_float32_differs': 0}
+search() agrees with evaluate.assign on 100.0000% of known tuples
+{"clusters": 258, "named_clusters": 48, "member_tuples": 37521, "search_rows": 4908, "fingerprints": 52078}
+  fingerprints.tsv      2,806,252 bytes
+  search.tsv            2,080,641 bytes
+  clusters.tsv              1,581 bytes
+  encoder.bin             138,300 bytes
+  encoder.yaml              1,201 bytes
+  test_vectors.jsonl      547,901 bytes

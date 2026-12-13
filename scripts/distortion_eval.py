@@ -270,6 +270,8 @@ def main():
                        sample_weight=[n / tot[hh] for _, hh, n in tr])
                 for g in groups_of[h]:
                     ks = [k for k, _ in drows[g]]
+                    if not ks:          # a scenario that changed none of this host's connections
+                        continue
                     record("rf", fs, g, list(zip(rf.predict(X[ks]), [n for _, n in drows[g]])))
         print(f"[{fs}] done", flush=True)
 

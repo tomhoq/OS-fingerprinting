@@ -1,0 +1,176 @@
+{
+  "feature_version": 3,
+  "emb_dim": 32,
+  "opt_vocab": [
+    "PAD",
+    "EMPTY",
+    "MSS",
+    "NOP",
+    "WS",
+    "SOK",
+    "TS",
+    "EOL",
+    "SACK",
+    "TFO",
+    "MPTCP",
+    "OTHER"
+  ],
+  "max_opts": 12,
+  "ttl_buckets": [
+    32,
+    64,
+    128,
+    255
+  ],
+  "hs_outcomes": [
+    "ACK",
+    "RST",
+    "NONE"
+  ],
+  "cat_specs": [
+    [
+      "shift",
+      16,
+      4,
+      "A1"
+    ],
+    [
+      "ttl_bucket",
+      5,
+      4,
+      "A2"
+    ],
+    [
+      "hs_outcome",
+      4,
+      3,
+      "B"
+    ],
+    [
+      "ipid_change",
+      5,
+      3,
+      "B"
+    ]
+  ],
+  "cat_missing": {
+    "ttl_bucket": 4,
+    "hs_outcome": 3,
+    "ipid_change": 4
+  },
+  "num_specs": [
+    [
+      "win_norm",
+      "A1"
+    ],
+    [
+      "win_per_mss_log",
+      "A1"
+    ],
+    [
+      "mss_log",
+      "A1"
+    ],
+    [
+      "mss_absent",
+      "A1"
+    ],
+    [
+      "df",
+      "A2"
+    ],
+    [
+      "ipid_zero",
+      "A2"
+    ],
+    [
+      "ecn_setup",
+      "A2"
+    ],
+    [
+      "ts_val_zero",
+      "A2"
+    ],
+    [
+      "ts_ecr_nonzero",
+      "A2"
+    ],
+    [
+      "urg_ptr_no_flag",
+      "A2"
+    ],
+    [
+      "ack_nonzero",
+      "A2"
+    ],
+    [
+      "reserved_bits",
+      "A2"
+    ],
+    [
+      "payload_in_syn",
+      "A2"
+    ],
+    [
+      "eol_pad",
+      "A2"
+    ],
+    [
+      "isn_eq_dst",
+      "A2"
+    ],
+    [
+      "ipid_54321",
+      "A2"
+    ],
+    [
+      "ack_bytes_log",
+      "B"
+    ],
+    [
+      "ack_ratio_log",
+      "B"
+    ],
+    [
+      "ttl_change",
+      "B"
+    ],
+    [
+      "ack_win_absent",
+      "B"
+    ],
+    [
+      "present_a2",
+      "P"
+    ],
+    [
+      "present_b",
+      "P"
+    ]
+  ],
+  "augment": {
+    "ttl": 0.8,
+    "mss": 0.4,
+    "ipid": 0.1,
+    "strip_opt": 0.02,
+    "ecn_bleach": 0.02
+  },
+  "args": {
+    "cmd": "train",
+    "train": "data/train/mawi/records/mawi_day1.jsonl",
+    "eval": null,
+    "out": "models/v4_dedicated_A1_A2_B",
+    "steps": 3000,
+    "batch": 512,
+    "lr": 0.001,
+    "temperature": 0.1,
+    "dim": 32,
+    "mask_a2": 0.3,
+    "mask_b": 0.3,
+    "middlebox_quirks": false,
+    "features": "A1+A2+B",
+    "cap_per_family": 3200,
+    "eval_every": 250,
+    "seed": 0
+  }
+}

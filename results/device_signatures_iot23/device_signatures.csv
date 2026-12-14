@@ -1,0 +1,3 @@
+host,connections,share,window,options,mss,wscale,ttl_range,df,ipid_zero,p0f
+192.168.2.3,345,1.0,65535,"MSS,SOK,TS,NOP,WS",1460,6,64,True,False,Linux 2.2.x-3.x
+192.168.1.132,141,1.0,29200,"MSS,NOP,NOP,SOK,NOP,WS",1460,3,64,True,False,Linux 2.2.x-3.x (no timestamps)

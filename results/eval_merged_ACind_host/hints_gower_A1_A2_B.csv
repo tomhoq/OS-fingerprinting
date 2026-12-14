@@ -1,0 +1,220 @@
+method,features,host,label,key,connections,verdict,hint,distance,differs_in,tuple
+gower,A1+A2+B,192.168.10.12,linux/ubuntu16,51922,1,novel,linux,0.1,nothing visible (embedding distance only),29200_2-4-8-1-3_1460_07 | ttl<=64 | DF | ipid | hs=RST | ipid+935
+gower,A1+A2+B,192.168.10.14,windows/10,4878,27,novel,,,,8192_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid | hs=NONE
+gower,A1+A2+B,192.168.10.15,windows/10,4878,13,novel,,,,8192_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid | hs=NONE
+gower,A1+A2+B,192.168.10.15,windows/10,51944,1,novel,windows,0.1,IP ID zero,8192_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid=0 | hs=ACK | ackwin=66048 | ipid+2
+gower,A1+A2+B,192.168.10.15,windows/10,51970,1,novel,,,,8192_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid | hs=RST | ipid+50
+gower,A1+A2+B,192.168.10.25,macos/unknown,3519,17158,unnamed,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=66608 | ipid+33030
+gower,A1+A2+B,192.168.10.25,macos/unknown,24719,7524,unnamed,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=65664 | ipid+29437
+gower,A1+A2+B,192.168.10.25,macos/unknown,51911,3047,unnamed,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=65700 | ipid+57395
+gower,A1+A2+B,192.168.10.25,macos/unknown,8449,1693,unnamed,,,,65535_2-1-3-1-1-8-4_1460_03 | ttl<=64 | DF | ipid | hs=ACK | ackwin=524280 | ipid+7175
+gower,A1+A2+B,192.168.10.25,macos/unknown,20562,892,unnamed,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=65535 | ipid+28588
+gower,A1+A2+B,192.168.10.25,macos/unknown,51905,624,unnamed,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=65706 | ipid+65009
+gower,A1+A2+B,192.168.10.25,macos/unknown,51912,270,novel,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=66608 | ipid+193
+gower,A1+A2+B,192.168.10.25,macos/unknown,51916,127,novel,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=65664 | ipid+8
+gower,A1+A2+B,192.168.10.25,macos/unknown,51925,90,unnamed,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=66176 | ipid+26940
+gower,A1+A2+B,192.168.10.25,macos/unknown,51904,70,novel,,,,65535_2-1-3-1-1-8-4_1460_03 | ttl<=64 | DF | ipid | hs=ACK | ackwin=65535 | ipid+37618
+gower,A1+A2+B,192.168.10.25,macos/unknown,51914,52,novel,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=65700 | ipid+736
+gower,A1+A2+B,192.168.10.25,macos/unknown,51913,44,unnamed,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=66552 | ipid+24050
+gower,A1+A2+B,192.168.10.25,macos/unknown,51926,38,unnamed,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=65872 | ipid+15616
+gower,A1+A2+B,192.168.10.25,macos/unknown,51953,35,unnamed,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=66052 | ipid+57005
+gower,A1+A2+B,192.168.10.25,macos/unknown,51915,28,unnamed,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=65688 | ipid+39767
+gower,A1+A2+B,192.168.10.25,macos/unknown,51907,26,novel,,,,65535_2-1-3-1-1-8-4_1460_03 | ttl<=64 | DF | ipid | hs=ACK | ackwin=524280 | ipid+944
+gower,A1+A2+B,192.168.10.25,macos/unknown,51928,16,novel,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=65535 | ipid+545
+gower,A1+A2+B,192.168.10.25,macos/unknown,8322,12,novel,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | no handshake
+gower,A1+A2+B,192.168.10.25,macos/unknown,51927,11,novel,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=65706 | ipid+990
+gower,A1+A2+B,192.168.10.25,macos/unknown,51949,9,unnamed,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=66792 | ipid+16741
+gower,A1+A2+B,192.168.10.25,macos/unknown,2379,7,unnamed,,,,65535_2-1-3-1-1-8-4_1460_03 | ttl<=64 | DF | ipid | no handshake
+gower,A1+A2+B,192.168.10.25,macos/unknown,51948,5,unnamed,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=66000 | ipid+3270
+gower,A1+A2+B,192.168.10.25,macos/unknown,51924,4,novel,,,,65535_2-1-3-1-1-8-4_1460_03 | ttl<=64 | DF | ipid | hs=ACK | ackwin=65535 | ipid+436
+gower,A1+A2+B,192.168.10.25,macos/unknown,51917,3,novel,,,,65535_2-1-3-1-1-8-4_1460_03 | ttl<=64 | DF | ipid | hs=NONE
+gower,A1+A2+B,192.168.10.25,macos/unknown,51935,2,unnamed,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=66928 | ipid+40682
+gower,A1+A2+B,192.168.10.25,macos/unknown,51946,2,novel,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=66176 | ipid+474
+gower,A1+A2+B,192.168.10.25,macos/unknown,51950,2,unnamed,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=65660 | ipid+21764
+gower,A1+A2+B,192.168.10.25,macos/unknown,9492,1,novel,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=RST | ipid+8266
+gower,A1+A2+B,192.168.10.25,macos/unknown,23094,1,novel,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=66608 | ipid+1
+gower,A1+A2+B,192.168.10.25,macos/unknown,51941,1,novel,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=NONE
+gower,A1+A2+B,192.168.10.25,macos/unknown,51952,1,novel,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=65872 | ipid+798
+gower,A1+A2+B,192.168.10.25,macos/unknown,51955,1,novel,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid=54321 | hs=ACK | ackwin=65664 | ipid+30435
+gower,A1+A2+B,192.168.10.25,macos/unknown,51968,1,novel,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=66552 | ipid+667
+gower,A1+A2+B,192.168.10.5,windows/8.1,4878,10,novel,,,,8192_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid | hs=NONE
+gower,A1+A2+B,192.168.10.5,windows/8.1,2116,2,unnamed,windows,0.12644208294493148,window 65535 vs 8192; MSS 1460 vs 1300,65535_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid | no handshake
+gower,A1+A2+B,192.168.10.5,windows/8.1,51921,1,novel,windows,0.1,IP ID zero,8192_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid=0 | hs=ACK | ackwin=65536 | ipid+2
+gower,A1+A2+B,192.168.10.5,windows/8.1,51932,1,novel,windows,0.1,IP ID zero,8192_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid=0 | hs=ACK | ackwin=66048 | ipid+1
+gower,A1+A2+B,192.168.10.8,windows/vista,2633,5270,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=65700 | ipid+29
+gower,A1+A2+B,192.168.10.8,windows/vista,24360,1115,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=66240 | ipid+2
+gower,A1+A2+B,192.168.10.8,windows/vista,675,994,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=64240 | ipid+2
+gower,A1+A2+B,192.168.10.8,windows/vista,764,529,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=65700 | ipid+1
+gower,A1+A2+B,192.168.10.8,windows/vista,3334,188,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=66268 | ipid+23
+gower,A1+A2+B,192.168.10.8,windows/vista,89,155,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | no handshake
+gower,A1+A2+B,192.168.10.8,windows/vista,51930,60,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=66740 | ipid+18
+gower,A1+A2+B,192.168.10.8,windows/vista,6558,50,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=66240 | ipid+1
+gower,A1+A2+B,192.168.10.8,windows/vista,51940,46,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=65280 | ipid+2
+gower,A1+A2+B,192.168.10.8,windows/vista,51920,37,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=65872 | ipid+19
+gower,A1+A2+B,192.168.10.8,windows/vista,24824,29,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=66640 | ipid+98
+gower,A1+A2+B,192.168.10.8,windows/vista,14239,26,novel,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=NONE
+gower,A1+A2+B,192.168.10.8,windows/vista,32501,24,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=65688 | ipid+115
+gower,A1+A2+B,192.168.10.8,windows/vista,13661,22,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=64240 | ipid+1
+gower,A1+A2+B,192.168.10.8,windows/vista,3263,17,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=66000 | ipid+94
+gower,A1+A2+B,192.168.10.8,windows/vista,51936,12,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=64860 | ipid+12
+gower,A1+A2+B,192.168.10.8,windows/vista,36168,11,novel,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=65700 | ipid+1366
+gower,A1+A2+B,192.168.10.8,windows/vista,51942,11,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=65520 | ipid+3
+gower,A1+A2+B,192.168.10.8,windows/vista,51945,10,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=64400 | ipid+3
+gower,A1+A2+B,192.168.10.8,windows/vista,26778,10,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=66248 | ipid+835
+gower,A1+A2+B,192.168.10.8,windows/vista,1062,8,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=66792 | ipid+39
+gower,A1+A2+B,192.168.10.8,windows/vista,51962,7,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=65320 | ipid+3
+gower,A1+A2+B,192.168.10.8,windows/vista,35022,4,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=66268 | ipid+1
+gower,A1+A2+B,192.168.10.8,windows/vista,111,2,unnamed,,,,8192_2-1-1-4_1460_00 | ttl<=128 | DF | ipid | hs=ACK | ackwin=64240 | ipid+1
+gower,A1+A2+B,192.168.10.8,windows/vista,51939,2,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=65392 | ipid+2
+gower,A1+A2+B,192.168.10.8,windows/vista,20794,2,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=64800 | ipid+797
+gower,A1+A2+B,192.168.10.8,windows/vista,4878,1,novel,,,,8192_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid | hs=NONE
+gower,A1+A2+B,192.168.10.8,windows/vista,51910,1,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=64904 | ipid+5
+gower,A1+A2+B,192.168.10.8,windows/vista,51937,1,novel,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid=0 | hs=ACK | ackwin=65700 | ipid+15
+gower,A1+A2+B,192.168.10.8,windows/vista,51938,1,novel,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=66240 | ipid+32793
+gower,A1+A2+B,192.168.10.8,windows/vista,51943,1,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=65520 | ipid+1
+gower,A1+A2+B,192.168.10.8,windows/vista,51947,1,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=66640 | ipid+1
+gower,A1+A2+B,192.168.10.8,windows/vista,51956,1,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=64620 | ipid+3
+gower,A1+A2+B,192.168.10.8,windows/vista,51958,1,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=66740 | ipid+1
+gower,A1+A2+B,192.168.10.8,windows/vista,51960,1,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=66056 | ipid+25
+gower,A1+A2+B,192.168.10.8,windows/vista,51961,1,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=ACK | ackwin=65280 | ipid+1
+gower,A1+A2+B,192.168.10.9,windows/7,4878,22,novel,,,,8192_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid | hs=NONE
+gower,A1+A2+B,debian12-a,linux/debian12,37244,6031,unnamed,linux,0.06548241928568353,window 64240 vs 32476; MSS 1460 vs 1412; ACK window 64256 vs 32512,64240_2-4-8-1-3_1460_07 | ttl<=64 | DF | ipid | hs=ACK | ackwin=64256 | ipid+1
+gower,A1+A2+B,debian12-a,linux/debian12,37335,12,unnamed,linux,0.04095705624645817,window 64240 vs 42600; MSS 1460 vs 1420,64240_2-4-8-1-3_1460_07 | ttl<=64 | DF | ipid | hs=RST | ipid+19666
+gower,A1+A2+B,debian12-a,linux/debian12,37359,6,unnamed,linux,0.06548404396302135,window 64240 vs 32476; MSS 1460 vs 1412; ACK window 64240 vs 32512,64240_2-4-8-1-3_1460_07 | ttl<=64 | DF | ipid | hs=ACK | ackwin=64240 | ipid+1
+gower,A1+A2+B,debian12-a,linux/debian12,37236,6,unnamed,linux,0.06172613305999185,window 64240 vs 32476; MSS 1460 vs 1412,64240_2-4-8-1-3_1460_07 | ttl<=64 | DF | ipid | no handshake
+gower,A1+A2+B,debian12-a,linux/debian12,37402,1,novel,linux,0.04321775396148951,window 64240 vs 42600; MSS 1460 vs 1420; ACK window 64256 vs 42624,64240_2-4-8-1-3_1460_07 | ttl<=64 | DF | ipid | hs=ACK | ackwin=64256 | ipid+2
+gower,A1+A2+B,fedora44-a,linux/fedora44,52032,8,novel,,,,64240_2-4-8-1-3-34-1-1_1460_08 | ttl<=64 | DF | ipid | hs=ACK | ackwin=64256 | ipid+1
+gower,A1+A2+B,fedora44-a,linux/fedora44,52031,3,novel,,,,64240_2-4-8-1-3_1460_08 | ttl<=64 | DF | ipid | hs=RST | ipid+39615
+gower,A1+A2+B,fedora44-a,linux/fedora44,52033,1,novel,,,,64240_2-4-8-1-3-x_1460_08 | ttl<=64 | DF | ipid | hs=ACK | ackwin=64256 | ipid+1
+gower,A1+A2+B,iot23-192.168.1.132,linux/unspecified,52029,139,novel,,,,29200_2-1-1-4-1-3_1460_03 | ttl<=64 | DF | ipid | hs=ACK | ackwin=29200 | ipid+1
+gower,A1+A2+B,iot23-192.168.1.132,linux/unspecified,52030,2,novel,,,,29200_2-1-1-4-1-3_1460_03 | ttl<=64 | DF | ipid | hs=ACK | ackwin=29200 | ipid+3
+gower,A1+A2+B,macos15-a,macos/macos15,43519,1574,unnamed,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=131776 | ipid+0
+gower,A1+A2+B,macos15-a,macos/macos15,41329,882,unnamed,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=131392 | ipid+0
+gower,A1+A2+B,macos15-a,macos/macos15,40627,614,unnamed,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=131904 | ipid+0
+gower,A1+A2+B,macos15-a,macos/macos15,41357,541,unnamed,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=131648 | ipid+0
+gower,A1+A2+B,macos15-a,macos/macos15,37662,490,unnamed,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=131712 | ipid+0
+gower,A1+A2+B,macos15-a,macos/macos15,52037,219,unnamed,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=132480 | ipid+0
+gower,A1+A2+B,macos15-a,macos/macos15,52036,127,novel,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | hs=RST | ipid+0
+gower,A1+A2+B,macos15-a,macos/macos15,52041,108,novel,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=262144 | ipid+0
+gower,A1+A2+B,macos15-a,macos/macos15,52040,68,unnamed,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=132352 | ipid+0
+gower,A1+A2+B,macos15-a,macos/macos15,19943,48,unnamed,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | no handshake
+gower,A1+A2+B,macos15-a,macos/macos15,52046,17,unnamed,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=131520 | ipid+0
+gower,A1+A2+B,macos15-a,macos/macos15,52044,9,unnamed,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=132160 | ipid+0
+gower,A1+A2+B,macos15-a,macos/macos15,52049,9,novel,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | ECN | hs=RST | ipid+0
+gower,A1+A2+B,macos15-a,macos/macos15,52039,8,unnamed,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=132288 | ipid+0
+gower,A1+A2+B,macos15-a,macos/macos15,52045,5,unnamed,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=131584 | ipid+0
+gower,A1+A2+B,macos15-a,macos/macos15,52042,3,unnamed,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=131456 | ipid+0
+gower,A1+A2+B,macos15-a,macos/macos15,52035,2,novel,,,,65535_2-1-3-1-1-8-4-34_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=131776 | ipid+0
+gower,A1+A2+B,macos15-a,macos/macos15,52047,2,novel,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=65535 | ipid+0
+gower,A1+A2+B,macos15-a,macos/macos15,52038,1,novel,,,,0_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=2752 | ipid+0
+gower,A1+A2+B,macos15-a,macos/macos15,52043,1,novel,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | hs=RST | ipid+43048
+gower,A1+A2+B,macos15-a,macos/macos15,52052,1,novel,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | ECN | hs=RST | ipid+1284
+gower,A1+A2+B,macos15-a,macos/macos15,46116,1,novel,macos,0.012179121633653275,ACK window 65535 vs 131328,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | ECN | hs=ACK | ackwin=65535 | ipid+0
+gower,A1+A2+B,macos15-a,macos/macos15,52053,1,novel,,,,0_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=2816 | ipid+0
+gower,A1+A2+B,macos15-a,macos/macos15,52054,1,unnamed,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=131136 | ipid+0
+gower,A1+A2+B,macos15-a,macos/macos15,52056,1,novel,,,,0_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=2944 | ipid+0
+gower,A1+A2+B,macos26-a,macos/macos26,52049,44,novel,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | ECN | hs=RST | ipid+0
+gower,A1+A2+B,macos26-a,macos/macos26,46116,3,novel,macos,0.012179121633653275,ACK window 65535 vs 131328,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | ECN | hs=ACK | ackwin=65535 | ipid+0
+gower,A1+A2+B,macos26-a,macos/macos26,52057,2,novel,,,,65535_2-1-3-1-1-8-4-34_1460_06 | ttl<=64 | DF | ipid=0 | ECN | hs=ACK | ackwin=131776 | ipid+0
+gower,A1+A2+B,macos26-a,macos/macos26,44310,1,novel,,,,65535_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | ECN | hs=NONE
+gower,A1+A2+B,macos26-a,macos/macos26,52065,1,novel,macos,0.20796994001901567,window 0 vs 65535; ACK window 2944 vs 131328,0_2-1-3-1-1-8-4_1460_06 | ttl<=64 | DF | ipid=0 | ECN | hs=ACK | ackwin=2944 | ipid+0
+gower,A1+A2+B,server2019-a,windows/server2019,52084,305,novel,windows,0.03640852353738201,ACK window 2102272 vs 263168,64240_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid | ECN | hs=ACK | ackwin=2102272 | ipid+2
+gower,A1+A2+B,server2019-a,windows/server2019,52085,286,novel,windows,0.036367938202387914,ACK window 2097408 vs 263168,64240_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid | ECN | hs=ACK | ackwin=2097408 | ipid+4
+gower,A1+A2+B,server2019-a,windows/server2019,52073,211,novel,windows,0.03645752770328148,ACK window 2108160 vs 263168,64240_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid | ECN | hs=ACK | ackwin=2108160 | ipid+4
+gower,A1+A2+B,server2019-a,windows/server2019,52068,204,novel,windows,0.03639785229733046,ACK window 2100992 vs 263168,64240_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid | ECN | hs=ACK | ackwin=2100992 | ipid+2
+gower,A1+A2+B,server2019-a,windows/server2019,52081,101,novel,windows,0.036419188282066126,ACK window 2103552 vs 263168,64240_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid | ECN | hs=ACK | ackwin=2103552 | ipid+2
+gower,A1+A2+B,server2019-a,windows/server2019,52086,79,novel,windows,0.036436238382915494,ACK window 2105600 vs 263168,64240_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid | ECN | hs=ACK | ackwin=2105600 | ipid+4
+gower,A1+A2+B,server2019-a,windows/server2019,52071,37,novel,,,,64240_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid | ECN | hs=NONE
+gower,A1+A2+B,server2019-a,windows/server2019,52091,4,novel,windows,0.03644262789559961,ACK window 2106368 vs 263168,64240_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid | ECN | hs=ACK | ackwin=2106368 | ipid+2
+gower,A1+A2+B,server2019-a,windows/server2019,52093,1,novel,,,,65160_2-1-3-4-8_1460_08 | ttl<=128 | DF | ipid | ECN | hs=ACK | ackwin=262656 | ipid+1
+gower,A1+A2+B,server2022-a,windows/server2022,52071,32,novel,,,,64240_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid | ECN | hs=NONE
+gower,A1+A2+B,server2022-a,windows/server2022,52094,10,novel,,,,65160_2-1-3-4-8_1460_08 | ttl<=128 | DF | ipid | ECN | hs=ACK | ackwin=2816 | ipid+1
+gower,A1+A2+B,server2025-a,windows/server2025,52095,848,novel,windows,0.026201999024472133,window 65535 vs 64620; MSS 1460 vs 1436; ACK window 65280 vs 263168,65535_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid | ECN | hs=ACK | ackwin=65280 | ipid+2
+gower,A1+A2+B,server2025-a,windows/server2025,52096,23,novel,,,,65535_2-1-3-4-8_1460_08 | ttl<=128 | DF | ipid | ECN | hs=ACK | ackwin=2816 | ipid+1
+gower,A1+A2+B,server2025-a,windows/server2025,52097,13,novel,,,,65535_2-1-3-4-8_1460_08 | ttl<=128 | DF | ipid | ECN | hs=ACK | ackwin=2816 | ipid+3
+gower,A1+A2+B,server2025-a,windows/server2025,52098,3,novel,,,,65535_2-1-3-4-8_1460_08 | ttl<=128 | DF | ipid | ECN | hs=ACK | ackwin=2560 | ipid+1
+gower,A1+A2+B,server2025-a,windows/server2025,34291,1,novel,,,,65535_2-1-3-1-1-4_1460_08 | ttl<=128 | DF | ipid | ECN | hs=NONE
+gower,A1+A2+B,server2025-a,windows/server2025,52099,1,novel,,,,65535_2-1-3-4-8_1460_08 | ttl<=128 | DF | ipid | ECN | hs=ACK | ackwin=2560 | ipid+2
+gower,A1+A2+B,ubuntu2604-a,linux/ubuntu26.04,52032,17,novel,,,,64240_2-4-8-1-3-34-1-1_1460_08 | ttl<=64 | DF | ipid | hs=ACK | ackwin=64256 | ipid+1
+gower,A1+A2+B,ubuntu2604-a,linux/ubuntu26.04,38499,12,unnamed,,,,64240_2-4-8-1-3_1460_08 | ttl<=64 | DF | ipid | no handshake
+gower,A1+A2+B,ubuntu2604-a,linux/ubuntu26.04,52031,3,novel,,,,64240_2-4-8-1-3_1460_08 | ttl<=64 | DF | ipid | hs=RST | ipid+39615
+gower,A1+A2+B,unsw-amazon-echo,linux/fire-os,51971,94899,unnamed,,,,4380_2-4-8-1-3_1460_04 | ttl<=64 | DF | ipid | hs=ACK | ackwin=4384 | ipid+1
+gower,A1+A2+B,unsw-amazon-echo,linux/fire-os,51978,131,novel,,,,4380_2-4-8-1-3_1460_04 | ttl<=64 | DF | ipid | hs=NONE
+gower,A1+A2+B,unsw-amazon-echo,linux/fire-os,52001,91,unnamed,,,,4380_2-4-8-1-3_1460_04 | ttl<=64 | DF | ipid | no handshake
+gower,A1+A2+B,unsw-amazon-echo,linux/fire-os,52008,5,novel,,,,4380_2-4-8-1-3_1460_04 | ttl<=64 | DF | ipid | hs=ACK | ackwin=4384 | ipid+3
+gower,A1+A2+B,unsw-amazon-echo,linux/fire-os,51995,4,unnamed,,,,4380_2-4-8-1-3_1460_04 | ttl<=64 | DF | ipid | hs=ACK | ackwin=4380 | ipid+1
+gower,A1+A2+B,unsw-amazon-echo,linux/fire-os,52009,1,novel,,,,4380_2-4-8-1-3_1460_04 | ttl<=64 | DF | ipid=54321 | hs=ACK | ackwin=4384 | ipid+1
+gower,A1+A2+B,unsw-amazon-echo,linux/fire-os,52010,1,novel,,,,4380_2-4-8-1-3_1460_04 | ttl<=64 | DF | ipid | hs=RST | ipid+54770
+gower,A1+A2+B,unsw-android-phone-1,linux/android,10772,20,novel,linux,0.1,nothing visible (embedding distance only),65535_2-4-8-1-3_1460_06 | ttl<=64 | DF | ipid | hs=ACK | ackwin=87616 | ipid+2
+gower,A1+A2+B,unsw-android-phone-1,linux/android,37529,12,novel,,,,65535_2-4-8-1-3_1460_06 | ttl<=64 | DF | ipid | hs=NONE
+gower,A1+A2+B,unsw-android-phone-1,linux/android,38143,3,novel,,,,65535_2-4-8-1-3_1460_06 | ttl<=64 | DF | ipid | hs=RST | ipid+5206
+gower,A1+A2+B,unsw-android-phone-2,linux/android,37529,117,novel,,,,65535_2-4-8-1-3_1460_06 | ttl<=64 | DF | ipid | hs=NONE
+gower,A1+A2+B,unsw-android-phone-2,linux/android,10772,44,novel,linux,0.1,nothing visible (embedding distance only),65535_2-4-8-1-3_1460_06 | ttl<=64 | DF | ipid | hs=ACK | ackwin=87616 | ipid+2
+gower,A1+A2+B,unsw-android-phone-2,linux/android,38143,44,novel,,,,65535_2-4-8-1-3_1460_06 | ttl<=64 | DF | ipid | hs=RST | ipid+5206
+gower,A1+A2+B,unsw-android-phone-2,linux/android,51979,1,novel,,,,65535_2-4-8-1-3_1460_06 | ttl<=64 | DF | ipid | hs=RST | ipid+37
+gower,A1+A2+B,unsw-belkin-camera,linux/unspecified,19394,20046,unnamed,,,,5840_2-4-8-1-3_1460_02 | ttl<=64 | DF | ipid | hs=ACK | ackwin=5840 | ipid+1
+gower,A1+A2+B,unsw-belkin-camera,linux/unspecified,11401,567,unnamed,,,,5840_2-4-8-1-3_1460_02 | ttl<=64 | DF | ipid | hs=ACK | ackwin=5840 | ipid+2
+gower,A1+A2+B,unsw-belkin-camera,linux/unspecified,945,35,unnamed,,,,5840_2-4-8-1-3_1460_02 | ttl<=64 | DF | ipid | no handshake
+gower,A1+A2+B,unsw-belkin-camera,linux/unspecified,31559,5,novel,,,,5840_2-4-8-1-3_1460_02 | ttl<=64 | DF | ipid | hs=NONE
+gower,A1+A2+B,unsw-belkin-camera,linux/unspecified,51889,1,novel,,,,5840_2-4-8-1-3_1460_02 | ttl<=64 | DF | ipid | hs=RST | ipid+15270
+gower,A1+A2+B,unsw-belkin-camera,linux/unspecified,52011,1,novel,,,,5840_2-4-8-1-3_1460_02 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=5840 | ipid+1
+gower,A1+A2+B,unsw-belkin-camera,linux/unspecified,52012,1,novel,,,,5840_2-4-8-1-3_1460_02 | ttl<=64 | DF | ipid=54321 | hs=ACK | ackwin=5840 | ipid+1
+gower,A1+A2+B,unsw-belkin-camera,linux/unspecified,52013,1,novel,,,,5840_2-4-8-1-3_1460_02 | ttl<=64 | DF | ipid=54321 | hs=ACK | ackwin=5840 | ipid+2
+gower,A1+A2+B,unsw-dropcam,linux/unspecified,1781,34,unnamed,,,,14600_2-4-8-1-3_1460_03 | ttl<=64 | DF | ipid | no handshake
+gower,A1+A2+B,unsw-dropcam,linux/unspecified,52016,1,novel,,,,12590_00_00_00 | ttl<=64 | DF | ipid | no handshake
+gower,A1+A2+B,unsw-dropcam,linux/unspecified,52017,1,novel,,,,61834_x_00_00 | ttl<=64 | DF | ipid | no handshake
+gower,A1+A2+B,unsw-dropcam,linux/unspecified,52018,1,novel,,,,19427_x_00_00 | ttl<=64 | DF | ipid | ECN | no handshake
+gower,A1+A2+B,unsw-dropcam,linux/unspecified,52019,1,novel,,,,14147_x_00_00 | ttl<=64 | DF | ipid | no handshake
+gower,A1+A2+B,unsw-dropcam,linux/unspecified,52020,1,novel,,,,14600_2-4-8-1-3_1460_03 | ttl<=64 | DF | ipid | hs=NONE
+gower,A1+A2+B,unsw-galaxy-tab,linux/android,37529,673,novel,,,,65535_2-4-8-1-3_1460_06 | ttl<=64 | DF | ipid | hs=NONE
+gower,A1+A2+B,unsw-galaxy-tab,linux/android,10772,120,novel,linux,0.1,nothing visible (embedding distance only),65535_2-4-8-1-3_1460_06 | ttl<=64 | DF | ipid | hs=ACK | ackwin=87616 | ipid+2
+gower,A1+A2+B,unsw-galaxy-tab,linux/android,38143,49,novel,,,,65535_2-4-8-1-3_1460_06 | ttl<=64 | DF | ipid | hs=RST | ipid+5206
+gower,A1+A2+B,unsw-galaxy-tab,linux/android,51997,10,novel,linux,0.1,nothing visible (embedding distance only),65535_2-4-8-1-3_1460_06 | ttl<=64 | DF | ipid | hs=ACK | ackwin=65535 | ipid+2
+gower,A1+A2+B,unsw-galaxy-tab,linux/android,51999,1,novel,linux,0.1011275827777319,ACK window 93440 vs 87616,65535_2-4-8-1-3_1460_06 | ttl<=64 | DF | ipid | hs=ACK | ackwin=93440 | ipid+6
+gower,A1+A2+B,unsw-galaxy-tab,linux/android,52000,1,novel,linux,0.10056666614933825,ACK window 90496 vs 87616,65535_2-4-8-1-3_1460_06 | ttl<=64 | DF | ipid | hs=ACK | ackwin=90496 | ipid+3
+gower,A1+A2+B,unsw-galaxy-tab,linux/android,5229,1,novel,,,,65535_2-4-8-1-3_1440_06 | ttl<=64 | noDF | ipid=? | hs=ACK | ackwin=86400
+gower,A1+A2+B,unsw-iphone,macos/ios,51981,1,novel,,,,65535_2-1-3-1-1-8-4-34_1460_05 | ttl<=64 | DF | ipid | hs=ACK | ackwin=131744 | ipid+54525
+gower,A1+A2+B,unsw-macbook,macos/unspecified,93,178,unnamed,macos,0.01218339037998969,ACK window 65535 vs 131360,65535_2-1-3-1-1-8-4_1460_05 | ttl<=64 | DF | ipid | hs=ACK | ackwin=65535 | ipid+55081
+gower,A1+A2+B,unsw-macbook,macos/unspecified,52006,55,novel,,,,65535_2-1-3-1-1-8-4_1440_05 | ttl<=64 | noDF | ipid=? | hs=ACK | ackwin=131360
+gower,A1+A2+B,unsw-macbook,macos/unspecified,51984,25,novel,macos,0.01214468790512761,ACK window 131768 vs 263536,65535_2-1-3-1-1-8-4_1460_03 | ttl<=64 | DF | ipid | hs=ACK | ackwin=131768 | ipid+22143
+gower,A1+A2+B,unsw-macbook,macos/unspecified,1682,25,unnamed,,,,65535_2-1-3-1-1-8-4_1460_05 | ttl<=64 | DF | ipid | hs=NONE
+gower,A1+A2+B,unsw-macbook,macos/unspecified,51983,24,novel,macos,0.01219688946971155,ACK window 131376 vs 263536,65535_2-1-3-1-1-8-4_1460_03 | ttl<=64 | DF | ipid | hs=ACK | ackwin=131376 | ipid+15688
+gower,A1+A2+B,unsw-macbook,macos/unspecified,51986,20,novel,,,,65535_2-1-3-1-1-8-4-34_1460_05 | ttl<=64 | DF | ipid | no handshake
+gower,A1+A2+B,unsw-macbook,macos/unspecified,51981,13,novel,,,,65535_2-1-3-1-1-8-4-34_1460_05 | ttl<=64 | DF | ipid | hs=ACK | ackwin=131744 | ipid+54525
+gower,A1+A2+B,unsw-macbook,macos/unspecified,4860,11,unnamed,macos,0.01218339037998969,ACK window 65535 vs 131360,65535_2-1-3-1-1-8-4_1460_05 | ttl<=64 | DF | ipid | ECN | hs=ACK | ackwin=65535 | ipid+43152
+gower,A1+A2+B,unsw-macbook,macos/unspecified,262,5,novel,macos,0.1,nothing visible (embedding distance only),65535_2-1-3-1-1-8-4_1460_05 | ttl<=64 | DF | ipid | hs=RST | ipid+804
+gower,A1+A2+B,unsw-macbook,macos/unspecified,582,4,unnamed,,,,65535_2-1-3-1-1-8-4_1460_05 | ttl<=64 | DF | ipid | ECN | hs=RST | ipid+20078
+gower,A1+A2+B,unsw-macbook,macos/unspecified,193,3,unnamed,,,,65535_2-1-3-1-1-8-4_1460_05 | ttl<=64 | DF | ipid | ECN | no handshake
+gower,A1+A2+B,unsw-macbook,macos/unspecified,52007,3,novel,,,,65535_2-1-3-1-1-8-4_1440_05 | ttl<=64 | noDF | ipid=? | ECN | hs=ACK | ackwin=131360
+gower,A1+A2+B,unsw-macbook,macos/unspecified,51985,2,novel,macos,0.11219688946971156,ACK window 131376 vs 263536,65535_2-1-3-1-1-8-4_1460_03 | ttl<=64 | DF | ipid | hs=ACK | ackwin=131376 | ipid+448
+gower,A1+A2+B,unsw-macbook,macos/unspecified,51994,2,novel,,,,65535_2-1-3-1-1-8-4_1460_03 | ttl<=64 | DF | ipid | ECN | hs=ACK | ackwin=131376 | ipid+21345
+gower,A1+A2+B,unsw-macbook,macos/unspecified,21097,2,novel,,,,65535_2-1-3-1-1-8-4_1460_03 | ttl<=64 | DF | ipid | hs=RST | ipid+12062
+gower,A1+A2+B,unsw-macbook,macos/unspecified,51993,1,novel,,,,65535_2-1-3-1-1-8-4_1460_03 | ttl<=64 | DF | ipid | ECN | hs=ACK | ackwin=131768 | ipid+46378
+gower,A1+A2+B,unsw-macbook,macos/unspecified,51998,1,novel,,,,65535_2-1-3-1-1-8-4-34_1460_05 | ttl<=64 | DF | ipid | hs=ACK | ackwin=131744 | ipid+12737
+gower,A1+A2+B,unsw-macbook,macos/unspecified,52003,1,novel,macos,0.10001701487815054,ACK window 131872 vs 131744,65535_2-1-3-1-1-8-4_1460_05 | ttl<=64 | DF | ipid | ECN | hs=ACK | ackwin=131872 | ipid+639
+gower,A1+A2+B,unsw-netatmo-welcome,linux/unspecified,51974,26568,unnamed,linux,0.11299579729029766,window 14560 vs 64240; MSS 1456 vs 1460; ACK window 14592 vs 64256,14560_2-4-8-1-3_1456_06 | ttl<=64 | DF | ipid | hs=ACK | ackwin=14592 | ipid+1
+gower,A1+A2+B,unsw-netatmo-welcome,linux/unspecified,51975,22313,novel,,,,14560_2-4-8-1-3_1456_06 | ttl<=64 | DF | ipid | hs=RST | ipid+50337
+gower,A1+A2+B,unsw-netatmo-welcome,linux/unspecified,51976,718,novel,,,,14560_2-4-8-1-3_1456_06 | ttl<=64 | DF | ipid | hs=NONE
+gower,A1+A2+B,unsw-netatmo-welcome,linux/unspecified,51977,377,novel,,,,14560_2-4-8-1-3_1456_06 | ttl<=64 | DF | ipid | hs=RST | ipid+840
+gower,A1+A2+B,unsw-netatmo-welcome,linux/unspecified,52002,134,unnamed,linux,0.10482147698208948,window 14560 vs 64240; MSS 1456 vs 1460,14560_2-4-8-1-3_1456_06 | ttl<=64 | DF | ipid | no handshake
+gower,A1+A2+B,unsw-netatmo-welcome,linux/unspecified,51987,19,novel,linux,0.21299579729029766,window 14560 vs 64240; MSS 1456 vs 1460; ACK window 14592 vs 64256,14560_2-4-8-1-3_1456_06 | ttl<=64 | DF | ipid | hs=ACK | ackwin=14592 | ipid+2
+gower,A1+A2+B,unsw-netatmo-welcome,linux/unspecified,52021,1,novel,,,,14560_2-4-8-1-3_1456_06 | ttl<=64 | DF | ipid=54321 | hs=ACK | ackwin=14592 | ipid+1
+gower,A1+A2+B,unsw-philips-hue,linux/unspecified,52022,15434,novel,linux,0.0393949998519755,window 29200 vs 14600; ACK window 29200 vs 14600,29200_2-4-8-1-3_1460_03 | ttl<=64 | DF | ipid | hs=ACK | ackwin=29200 | ipid+1
+gower,A1+A2+B,unsw-philips-hue,linux/unspecified,37434,835,novel,linux,0.03545869681005333,window 29200 vs 14600; MSS 1460 vs 1440,29200_2-4-8-1-3_1460_03 | ttl<=64 | DF | ipid | no handshake
+gower,A1+A2+B,unsw-philips-hue,linux/unspecified,37568,657,unnamed,,,,29200_2-4-8-1-3_1460_03 | ttl<=64 | DF | ipid | hs=RST | ipid+47521
+gower,A1+A2+B,unsw-philips-hue,linux/unspecified,52025,9,novel,,,,29200_2-4-8-1-3_1460_03 | ttl<=64 | DF | ipid | hs=RST | ipid+347
+gower,A1+A2+B,unsw-philips-hue,linux/unspecified,52023,1,novel,,,,29200_2-4-8-1-3_1460_03 | ttl<=64 | DF | ipid | hs=NONE
+gower,A1+A2+B,unsw-philips-hue,linux/unspecified,52024,1,novel,linux,0.1393949998519755,window 29200 vs 14600; IP ID zero; ACK window 29200 vs 14600,29200_2-4-8-1-3_1460_03 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=29200 | ipid+1
+gower,A1+A2+B,unsw-philips-hue,linux/unspecified,52026,1,novel,,,,29200_2-4-8-1-3_1460_03 | ttl<=64 | DF | ipid | hs=RST | ipid+1
+gower,A1+A2+B,unsw-tplink-camera,linux/unspecified,51972,4216,novel,,,,5840_2-1-1-4-1-3_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=5840 | ipid+1
+gower,A1+A2+B,unsw-tplink-camera,linux/unspecified,52027,7,novel,,,,5840_2-1-1-4-1-3_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=5840 | ipid+2
+gower,A1+A2+B,unsw-tplink-camera,linux/unspecified,52028,2,novel,,,,5840_2-1-1-4-1-3_1460_01 | ttl<=64 | DF | ipid | hs=NONE
+gower,A1+A2+B,unsw-tplink-camera,linux/unspecified,12786,1,novel,,,,5840_2-1-1-4-1-3_1460_01 | ttl<=64 | DF | ipid | no handshake
+gower,A1+A2+B,unsw-wemo-motion,linux/unspecified,51973,2167,novel,linux,0.1,nothing visible (embedding distance only),5840_2-4-8-1-3_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=5840 | ipid+2
+gower,A1+A2+B,unsw-wemo-motion,linux/unspecified,26816,21,novel,,,,5840_2-4-8-1-3_1460_01 | ttl<=64 | DF | ipid | hs=NONE
+gower,A1+A2+B,unsw-wemo-motion,linux/unspecified,52005,6,novel,,,,5840_2-4-8-1-3_1460_01 | ttl<=64 | DF | ipid=54321 | hs=ACK | ackwin=5840 | ipid+1
+gower,A1+A2+B,unsw-wemo-motion,linux/unspecified,52014,2,novel,linux,0.1,IP ID zero,5840_2-4-8-1-3_1460_01 | ttl<=64 | DF | ipid=0 | hs=ACK | ackwin=5840 | ipid+1
+gower,A1+A2+B,unsw-wemo-motion,linux/unspecified,38839,1,novel,,,,5840_2-4-8-1-3_1460_01 | ttl<=64 | DF | ipid | hs=RST | ipid+52586
+gower,A1+A2+B,unsw-wemo-switch,linux/unspecified,51973,21,novel,linux,0.1,nothing visible (embedding distance only),5840_2-4-8-1-3_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=5840 | ipid+2
+gower,A1+A2+B,unsw-wemo-switch,linux/unspecified,26816,3,novel,,,,5840_2-4-8-1-3_1460_01 | ttl<=64 | DF | ipid | hs=NONE
+gower,A1+A2+B,unsw-wemo-switch,linux/unspecified,38839,3,novel,,,,5840_2-4-8-1-3_1460_01 | ttl<=64 | DF | ipid | hs=RST | ipid+52586

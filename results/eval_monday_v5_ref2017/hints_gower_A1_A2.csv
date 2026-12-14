@@ -1,0 +1,7 @@
+method,features,host,label,key,connections,verdict,hint,distance,differs_in,tuple
+gower,A1+A2,192.168.10.25,macos/unknown,4,29994,unnamed,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=66608 | ipid+5139
+gower,A1+A2,192.168.10.25,macos/unknown,2,1806,unnamed,,,,65535_2-1-3-1-1-8-4_1460_03 | ttl<=64 | DF | ipid | hs=ACK | ackwin=524280 | ipid+55045
+gower,A1+A2,192.168.10.25,macos/unknown,9,21,unnamed,,,,65535_2-4_1460_00 | ttl<=64 | DF | ipid | no handshake
+gower,A1+A2,192.168.10.25,macos/unknown,10,1,novel,,,,65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid=54321 | hs=ACK | ackwin=65664 | ipid+30435
+gower,A1+A2,192.168.10.8,windows/vista,6,8721,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=NONE
+gower,A1+A2,192.168.10.8,windows/vista,8,1,unnamed,,,,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid=0 | hs=ACK | ackwin=65700 | ipid+15

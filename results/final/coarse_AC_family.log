@@ -1,0 +1,30 @@
+Coarse keys, holdout family, all labeled hosts: 247717 connections, 32 hosts
+reference: 600682 connections from mawi_20170703.jsonl, mawi_day1_isn.jsonl, hp-20260928-23.jsonl
+
+key  subset            cov/c  acc/c  unn/c  nov/c  nml/c machines  keys  ref->OS  scanner sig->OS
+K0   all                 -      -      -      -    1.000    32/32 46988    0.232    0.000
+K0   test (not CIC)      -      -      -      -    1.000    20/20 46988    0.232    0.000
+K0   cic-ids2017         -      -      -      -    1.000    12/12 46988    0.232    0.000
+K0   iot-23              -      -      -      -    1.000      1/1 46988    0.232    0.000
+K0   lab                 -      -      -      -    1.000      8/8 46988    0.232    0.000
+K0   unsw                -      -      -      -    1.000    11/11 46988    0.232    0.000
+K1   all                 -      -      -      -    1.000    32/32   261    0.107    0.000
+K1   test (not CIC)      -      -      -      -    1.000    20/20   261    0.107    0.000
+K1   cic-ids2017         -      -      -      -    1.000    12/12   261    0.107    0.000
+K1   iot-23              -      -      -      -    1.000      1/1   261    0.107    0.000
+K1   lab                 -      -      -      -    1.000      8/8   261    0.107    0.000
+K1   unsw                -      -      -      -    1.000    11/11   261    0.107    0.000
+K2*  all                 -      -      -      -    1.000    32/32   117    0.144    0.000
+K2*  test (not CIC)      -      -      -      -    1.000    20/20   117    0.144    0.000
+K2*  cic-ids2017         -      -      -      -    1.000    12/12   117    0.144    0.000
+K2*  iot-23              -      -      -      -    1.000      1/1   117    0.144    0.000
+K2*  lab                 -      -      -      -    1.000      8/8   117    0.144    0.000
+K2*  unsw                -      -      -      -    1.000    11/11   117    0.144    0.000
+K3   all                 -      -      -      -    1.000    32/32    84    0.325    0.000
+K3   test (not CIC)      -      -      -      -    1.000    20/20    84    0.325    0.000
+K3   cic-ids2017         -      -      -      -    1.000    12/12    84    0.325    0.000
+K3   iot-23              -      -      -      -    1.000      1/1    84    0.325    0.000
+K3   lab                 -      -      -      -    1.000      8/8    84    0.325    0.000
+K3   unsw                -      -      -      -    1.000    11/11    84    0.325    0.000
+
+cov/acc/unn/nov = seen-family hosts (named, right among named, unnamed, novel); nml = unseen-family hosts not mislabeled; ref->OS = share of reference connections in keys the labeled hosts name as an OS (no fold); scanner sig->OS = the same for scanner-signature (zmap/masscan/Mirai) connections

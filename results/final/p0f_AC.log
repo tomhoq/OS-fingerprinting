@@ -1,0 +1,52 @@
+p0f (p0f.fp database, external, no folds) on data/test/merged/labeled.jsonl, tiers A C (SYNs rebuilt from the records)
+subset                  cov/c  acc/c  cov/h  acc/h hosts
+family_all              0.999  1.000  0.999  1.000 32
+family_without_mac      1.000  1.000  0.999  1.000 26
+family_test_not_cic     0.999  1.000  0.998  0.999 20
+family_cic-ids2017      1.000  1.000  1.000  1.000 12
+family_iot-23           1.000  1.000  1.000  1.000 1
+family_lab              0.999  0.999  0.999  0.999 8
+family_unsw             0.999  1.000  0.997  1.000 11
+family_tier_A           1.000  1.000  1.000  0.999 20
+family_tier_C           0.999  1.000  0.997  1.000 12
+version_cic_table       1.000  0.641  1.000  0.636 11
+
+version: CIC hosts only (P0F_VERSIONS lists the CIC versions)
+
+host                         label                    conns  p0f labels
+unsw-android-phone-1         linux/android              327  Linux 2.2.x-3.x:327
+unsw-android-phone-2         linux/android             1991  Linux 2.2.x-3.x:1991
+unsw-galaxy-tab              linux/android            15870  Linux 2.2.x-3.x:15869; unknown:1
+debian12-a                   linux/debian12            6056  Linux 2.2.x-3.x:6056
+fedora44-a                   linux/fedora44            2351  Linux 2.2.x-3.x:2343; unknown:8
+192.168.10.51                linux/ubuntu12            9559  Linux 3.11 and newer:9559
+192.168.10.17                linux/ubuntu14            7726  Linux 3.11 and newer:7726
+192.168.10.19                linux/ubuntu14            5578  Linux 3.11 and newer:5578
+192.168.10.12                linux/ubuntu16           11255  Linux 3.11 and newer:11255
+192.168.10.16                linux/ubuntu16            8821  Linux 3.11 and newer:8821
+192.168.10.50                linux/ubuntu16             262  Linux 3.11 and newer:262
+ubuntu2604-a                 linux/ubuntu26.04         6835  Linux 2.2.x-3.x:6818; unknown:17
+iot23-192.168.1.132          linux/unspecified          141  Linux 2.2.x-3.x (no timestamps):141
+unsw-dropcam                 linux/unspecified          251  Linux 3.x:247; unknown:4
+unsw-nest-dropcam            linux/unspecified           29  Linux 3.x:29
+unsw-philips-hue             linux/unspecified        16970  Linux 2.2.x-3.x:16970
+unsw-wemo-switch             linux/unspecified        29991  Linux 2.4.x:29857; Linux 2.2.x-3.x:134
+unsw-withings-baby-monitor   linux/unspecified         5586  Linux 2.4.x:5586
+unsw-iphone                  macos/ios                   39  Mac OS X:39
+macos15-a                    macos/macos15             5219  Mac OS X:5216; unknown:3
+macos26-a                    macos/macos26             4144  Mac OS X:4143; unknown:1
+192.168.10.25                macos/unknown            31797  Mac OS X 10.x:31797
+unsw-macbook                 macos/unspecified         4308  Mac OS X:4173; unknown:79; Mac OS X 10.x:56
+unsw-macbook-or-iphone       macos/unspecified          182  Mac OS X:182
+192.168.10.14                windows/10               10541  Windows 7 or 8:10526; Windows NT kernel 5.x:15
+192.168.10.15                windows/10                6954  Windows 7 or 8:6949; Windows NT kernel 5.x:5
+192.168.10.9                 windows/7                 9994  Windows 7 or 8:9994
+192.168.10.5                 windows/8.1              20524  Windows 7 or 8:20429; Windows NT kernel 5.x:95
+server2019-a                 windows/server2019        6791  Windows NT kernel:6783; Windows NT kernel 5.x:7; unknown:1
+server2022-a                 windows/server2022        5424  Windows NT kernel:5411; unknown:10; Windows NT kernel 5.x:3
+server2025-a                 windows/server2025        3528  Windows NT kernel 5.x:3488; FreeBSD:40
+192.168.10.8                 windows/vista             8673  Windows 7 or 8:8673
+
+real	6m50.241s
+user	0m0.000s
+sys	0m0.030s

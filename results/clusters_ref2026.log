@@ -1,0 +1,131 @@
+[A1]
+  gower: epsilon 0.0193, 69 clusters (hash 38ee190ed0af134e), noise 4.0%, largest 38.4%, median 79 connections, 7 clusters >= 1%, 37 under 100
+    reference names: 0 clusters, 0.0% of connections {}; scan-like unnamed: 13 clusters, 87.5%
+[A1]
+  encoder: epsilon 0.0180, 88 clusters (hash ea035af8a3000609), noise 0.7%, largest 36.2%, median 98 connections, 9 clusters >= 1%, 44 under 100
+    reference names: 0 clusters, 0.0% of connections {}; scan-like unnamed: 27 clusters, 75.4%
+[A1+A2]
+  gower: epsilon 0.0116, 110 clusters (hash 3c828efa32ec9285), noise 3.7%, largest 35.9%, median 74 connections, 13 clusters >= 1%, 61 under 100
+    reference names: 2 clusters, 6.4% of connections {'scanner/zmap': 2}; scan-like unnamed: 23 clusters, 69.7%
+[A1+A2]
+  encoder: epsilon 0.0176, 144 clusters (hash 0bb7f60d4cf22cb5), noise 0.7%, largest 35.9%, median 79 connections, 12 clusters >= 1%, 77 under 100
+    reference names: 2 clusters, 6.4% of connections {'scanner/zmap': 2}; scan-like unnamed: 47 clusters, 72.6%
+[A1+B]
+  gower: epsilon 0.0073, 118 clusters (hash d6df1aecd987d4ba), noise 4.2%, largest 38.3%, median 46 connections, 7 clusters >= 1%, 79 under 100
+    reference names: 0 clusters, 0.0% of connections {}; scan-like unnamed: 22 clusters, 88.4%
+[A1+B]
+  encoder: epsilon 0.0200, 136 clusters (hash 9d54f95a475c6914), noise 0.9%, largest 36.0%, median 50 connections, 9 clusters >= 1%, 91 under 100
+    reference names: 1 clusters, 0.0% of connections {'scanner/zmap': 1}; scan-like unnamed: 36 clusters, 74.4%
+[A1+A2+B]
+  gower: epsilon 0.0059, 160 clusters (hash 8c9773022dcc87a5), noise 3.9%, largest 35.9%, median 43 connections, 13 clusters >= 1%, 105 under 100
+    reference names: 2 clusters, 6.4% of connections {'scanner/zmap': 2}; scan-like unnamed: 35 clusters, 69.7%
+[A1+A2+B]
+  encoder: epsilon 0.0253, 177 clusters (hash 5098c8f4d6ecfa5b), noise 0.9%, largest 35.9%, median 43 connections, 12 clusters >= 1%, 116 under 100
+    reference names: 2 clusters, 6.4% of connections {'scanner/zmap': 2}; scan-like unnamed: 49 clusters, 72.6%
+
+Reference clusters, no labels used
+  data/train/mawi/records/mawi_day1_isn.jsonl: 300000 of 3110154 connections sampled (40535 late SYN retransmissions dropped)
+  data/test/honeypot/records/hp-20260928-23.jsonl: 682 of 682 connections sampled (10 late SYN retransmissions dropped)
+[A1] 300682 reference connections, 14607 unique tuples, 14607 distinct JA4T strings
+  gower: epsilon 0.0193, 69 clusters (hash 38ee190ed0af134e), noise 4.0%, largest 38.4%, median 79 connections, 7 clusters >= 1%, 37 under 100
+    reference names: 0 clusters, 0.0% of connections {}; scan-like unnamed: 13 clusters, 87.5%
+    #1     38.4%                   scan  91%  65535_2-1-3-1-1-4_1460_08; 61690_2-1-3-1-1-4_1460_08
+    #0     29.5%                   scan  65%  65535_00_00_00; 1024_00_00_00
+    #3     16.9%                   scan  83%  65535_2_1460_00; 64240_2_1460_00
+    #2      2.3%                   scan   0%  42340_2-4-8-1-3_1460_10; 43200_2-4-8-1-3_1440_10
+    #8      1.6%                   scan  50%  65535_2-4-8-1-3_1460_07; 64240_2-4-8-1-3_1460_07
+    #13     1.6%                   scan   0%  65535_2-4-8-1-3_1460_06; 65535_2-4-8-1-3_1440_06
+    #4      1.3%                   scan 100%  14600_2-1-3-1-1-4_1460_03
+    #5      0.7%                   scan   9%  5840_2-8-3-4_1460_01
+    #20     0.4%                   scan  93%  1300_2_536_00; 1024_2_536_00
+    #10     0.4%                   scan   0%  42600_2-4-8-1-3_1420_07
+  encoder: epsilon 0.0180, 88 clusters (hash ea035af8a3000609), noise 0.7%, largest 36.2%, median 98 connections, 9 clusters >= 1%, 44 under 100
+    reference names: 0 clusters, 0.0% of connections {}; scan-like unnamed: 27 clusters, 75.4%
+    #1     36.2%                   scan  96%  65535_2-1-3-1-1-4_1460_08; 65535_2-1-3-1-1-4_1440_08
+    #3     20.2%                   scan  85%  65535_2_1460_00; 64240_2_1460_00
+    #0     14.8%                   scan  39%  65535_00_00_00; 64240_00_00_00
+    #4     13.3%                   scan  91%  1024_00_00_00; 4311_00_00_00
+    #2      2.3%                   scan   0%  42340_2-4-8-1-3_1460_10; 43200_2-4-8-1-3_1440_10
+    #8      2.3%                   scan   0%  61690_2-1-3-1-1-4_1460_08
+    #11     1.6%                   scan  50%  65535_2-4-8-1-3_1460_07; 64240_2-4-8-1-3_1460_07
+    #18     1.6%                   scan   0%  65535_2-4-8-1-3_1460_06; 65535_2-4-8-1-3_1440_06
+    #5      1.3%                   scan 100%  14600_2-1-3-1-1-4_1460_03
+    #6      0.7%                   scan   9%  5840_2-8-3-4_1460_01
+
+[A1+A2] 300682 reference connections, 14793 unique tuples, 14607 distinct JA4T strings
+  gower: epsilon 0.0116, 110 clusters (hash 3c828efa32ec9285), noise 3.7%, largest 35.9%, median 74 connections, 13 clusters >= 1%, 61 under 100
+    reference names: 2 clusters, 6.4% of connections {'scanner/zmap': 2}; scan-like unnamed: 23 clusters, 69.7%
+    #2     35.9%                   scan  97%  65535_2-1-3-1-1-4_1460_08; 65535_2-1-3-1-1-4_1440_08
+    #8     13.0%                   scan  91%  1024_00_00_00; 1300_00_00_00
+    #1      8.6%                   scan   0%  65535_00_00_00; 64240_00_00_00
+    #15     6.3%  scanner/zmap     scan  94%  65535_2_1460_00
+    #0      5.0%                   scan  98%  65535_00_00_00
+    #5      3.5%                   scan  91%  1025_2_1460_00; 1024_2_1460_00
+    #16     3.3%                   scan  93%  64240_2_1460_00; 64240_2_1424_00
+    #9      2.5%                   scan  82%  65535_00_00_00; 15250_00_00_00
+    #14     2.3%                   scan   0%  61690_2-1-3-1-1-4_1460_08
+    #4      2.2%                   scan   0%  42340_2-4-8-1-3_1460_10; 43200_2-4-8-1-3_1440_10
+  encoder: epsilon 0.0176, 144 clusters (hash 0bb7f60d4cf22cb5), noise 0.7%, largest 35.9%, median 79 connections, 12 clusters >= 1%, 77 under 100
+    reference names: 2 clusters, 6.4% of connections {'scanner/zmap': 2}; scan-like unnamed: 47 clusters, 72.6%
+    #2     35.9%                   scan  97%  65535_2-1-3-1-1-4_1460_08; 65535_2-1-3-1-1-4_1440_08
+    #9     13.0%                   scan  91%  1024_00_00_00; 1300_00_00_00
+    #1      8.6%                   scan   0%  65535_00_00_00; 64240_00_00_00
+    #16     6.3%  scanner/zmap     scan  94%  65535_2_1460_00; 65535_2_536_00
+    #0      5.0%                   scan  98%  65535_00_00_00
+    #7      4.3%                   scan  93%  1270_2_1460_00; 6011_2_1460_00
+    #5      3.5%                   scan  91%  1025_2_1460_00; 1024_2_1460_00
+    #17     3.3%                   scan  93%  64240_2_1460_00; 64240_2_1424_00
+    #15     2.3%                   scan   0%  61690_2-1-3-1-1-4_1460_08; 64240_2-1-3-1-1-4_1460_08
+    #29     2.1%                   scan   0%  42340_2-4-8-1-3_1460_10
+
+[A1+B] 300682 reference connections, 15093 unique tuples, 14607 distinct JA4T strings
+  gower: epsilon 0.0073, 118 clusters (hash d6df1aecd987d4ba), noise 4.2%, largest 38.3%, median 46 connections, 7 clusters >= 1%, 79 under 100
+    reference names: 0 clusters, 0.0% of connections {}; scan-like unnamed: 22 clusters, 88.4%
+    #1     38.3%                   scan  91%  65535_2-1-3-1-1-4_1460_08; 61690_2-1-3-1-1-4_1460_08
+    #0     29.3%                   scan  65%  65535_00_00_00; 1024_00_00_00
+    #4     16.7%                   scan  83%  65535_2_1460_00; 64240_2_1460_00
+    #15     2.1%                   scan   0%  42340_2-4-8-1-3_1460_10
+    #22     1.6%                   scan   0%  65535_2-4-8-1-3_1460_06; 65535_2-4-8-1-3_1440_06
+    #5      1.3%                   scan 100%  14600_2-1-3-1-1-4_1460_03
+    #10     1.2%                   scan  58%  65535_2-4-8-1-3_1460_07; 64240_2-4-8-1-3_1460_07
+    #6      0.6%                   scan  10%  5840_2-8-3-4_1460_01
+    #31     0.4%                   scan  93%  1300_2_536_00; 1024_2_536_00
+    #14     0.4%                   scan   0%  42600_2-4-8-1-3_1420_07
+  encoder: epsilon 0.0200, 136 clusters (hash 9d54f95a475c6914), noise 0.9%, largest 36.0%, median 50 connections, 9 clusters >= 1%, 91 under 100
+    reference names: 1 clusters, 0.0% of connections {'scanner/zmap': 1}; scan-like unnamed: 36 clusters, 74.4%
+    #1     36.0%                   scan  97%  65535_2-1-3-1-1-4_1460_08; 65535_2-1-3-1-1-4_1440_08
+    #4     19.9%                   scan  85%  65535_2_1460_00; 64240_2_1460_00
+    #0     15.1%                   scan  40%  65535_00_00_00; 64240_00_00_00
+    #5     13.2%                   scan  91%  1024_00_00_00; 4311_00_00_00
+    #9      2.3%                   scan   0%  61690_2-1-3-1-1-4_1460_08
+    #18     2.1%                   scan   0%  42340_2-4-8-1-3_1460_10
+    #27     1.6%                   scan   0%  65535_2-4-8-1-3_1460_06; 65535_2-4-8-1-3_1440_06
+    #6      1.3%                   scan 100%  14600_2-1-3-1-1-4_1460_03
+    #13     1.2%                   scan  59%  65535_2-4-8-1-3_1460_07; 64240_2-4-8-1-3_1460_07
+    #7      0.6%                   scan  10%  5840_2-8-3-4_1460_01
+
+[A1+A2+B] 300682 reference connections, 15296 unique tuples, 14607 distinct JA4T strings
+  gower: epsilon 0.0059, 160 clusters (hash 8c9773022dcc87a5), noise 3.9%, largest 35.9%, median 43 connections, 13 clusters >= 1%, 105 under 100
+    reference names: 2 clusters, 6.4% of connections {'scanner/zmap': 2}; scan-like unnamed: 35 clusters, 69.7%
+    #2     35.9%                   scan  97%  65535_2-1-3-1-1-4_1460_08; 65535_2-1-3-1-1-4_1440_08
+    #8     13.0%                   scan  91%  1024_00_00_00; 1300_00_00_00
+    #1      8.6%                   scan   0%  65535_00_00_00; 64240_00_00_00
+    #15     6.3%  scanner/zmap     scan  94%  65535_2_1460_00
+    #0      5.0%                   scan  98%  65535_00_00_00
+    #5      3.4%                   scan  91%  1025_2_1460_00; 1024_2_1460_00
+    #16     3.1%                   scan  93%  64240_2_1460_00; 64240_2_1424_00
+    #9      2.5%                   scan  82%  65535_00_00_00; 15250_00_00_00
+    #14     2.3%                   scan   0%  61690_2-1-3-1-1-4_1460_08
+    #28     2.1%                   scan   0%  42340_2-4-8-1-3_1460_10; 29200_2-4-8-1-3_1460_10
+  encoder: epsilon 0.0253, 177 clusters (hash 5098c8f4d6ecfa5b), noise 0.9%, largest 35.9%, median 43 connections, 12 clusters >= 1%, 116 under 100
+    reference names: 2 clusters, 6.4% of connections {'scanner/zmap': 2}; scan-like unnamed: 49 clusters, 72.6%
+    #2     35.9%                   scan  97%  65535_2-1-3-1-1-4_1460_08; 65535_2-1-3-1-1-4_1440_08
+    #9     12.9%                   scan  91%  1024_00_00_00; 1300_00_00_00
+    #1      8.6%                   scan   0%  65535_00_00_00; 64240_00_00_00
+    #16     6.3%  scanner/zmap     scan  94%  65535_2_1460_00; 65535_2_536_00
+    #0      5.0%                   scan  98%  65535_00_00_00
+    #7      4.3%                   scan  93%  1270_2_1460_00; 6011_2_1460_00
+    #5      3.4%                   scan  91%  1025_2_1460_00; 1024_2_1460_00
+    #17     3.1%                   scan  93%  64240_2_1460_00; 64240_2_1424_00
+    #15     2.3%                   scan   0%  61690_2-1-3-1-1-4_1460_08; 65535_2-1-3-1-1-4_1460_08
+    #30     2.1%                   scan   0%  42340_2-4-8-1-3_1460_10

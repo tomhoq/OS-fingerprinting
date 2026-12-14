@@ -1,0 +1,3 @@
+MAWI 2017 {"connections": 136061, "named": 0.9068506037733075, "by_connection": {"linux": 0.34375582516796743, "windows": 0.2676700138588344, "macos": 0.38857416097319813}, "named_sources": 15008, "by_source": {"linux": 0.6317963752665245, "windows": 0.16331289978678037, "macos": 0.2048907249466951}, "sources": 17161}
+MAWI 2026 {"connections": 72986, "named": 0.5661222700243882, "by_connection": {"linux": 0.7651201626370435, "windows": 0.09709818727461943, "macos": 0.1377816500883371}, "named_sources": 6737, "by_source": {"linux": 0.8223244767700757, "windows": 0.07867003117114442, "macos": 0.09900549205877987}, "sources": 10133}
+written results/final/coarse_keys

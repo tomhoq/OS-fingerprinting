@@ -1,0 +1,119 @@
+{
+ "date": "2026-10-27T13:47:55",
+ "args": {
+  "model": "models/v4_dedicated_A1",
+  "test": "data/test/cic-ids2017/records/cic_monday.jsonl",
+  "reference": [
+   "data/reference/mawi-2017/records/mawi_20170703.jsonl",
+   "data/test/honeypot/records/hp-20260928-23.jsonl"
+  ],
+  "reference_sample": 300000,
+  "out": "results/eval_monday_v4ded_A1_ref2017",
+  "features": [
+   "A1"
+  ],
+  "methods": [
+   "encoder"
+  ],
+  "min_cluster_size": 15,
+  "min_samples": 5,
+  "epsilon": "auto",
+  "epsilon_pct": 95,
+  "epsilon_sample": 3000,
+  "purity": 0.9,
+  "ref_min_dst": 100,
+  "ref_min_sources": 3,
+  "ref_min_labeled": 0.5,
+  "scales": [
+   0.5,
+   0.75,
+   1.0,
+   1.5,
+   2.0,
+   3.0
+  ],
+  "main_scale": 1.0,
+  "max_repeat": 25,
+  "max_fit": 100000,
+  "max_block": 4000,
+  "seed": 0
+ },
+ "test_file": {
+  "path": "data/test/cic-ids2017/records/cic_monday.jsonl",
+  "bytes": 84072484,
+  "mtime": "2026-10-25T12:12:05.864885"
+ },
+ "reference_files": [
+  {
+   "path": "data/reference/mawi-2017/records/mawi_20170703.jsonl",
+   "records": 2472414,
+   "sampled": 300000,
+   "dropped_labeled_hosts": 0,
+   "reference_labels_in_sample": {
+    "None": 266139,
+    "scanner/zmap": 33861
+   }
+  },
+  {
+   "path": "data/test/honeypot/records/hp-20260928-23.jsonl",
+   "records": 692,
+   "sampled": 692,
+   "dropped_labeled_hosts": 0,
+   "reference_labels_in_sample": {
+    "None": 477,
+    "scanner/masscan": 189,
+    "scanner/zmap": 26
+   }
+  }
+ ],
+ "labeled_connections": 132691,
+ "host_labels": {
+  "192.168.10.9": "windows/7",
+  "192.168.10.12": "linux/ubuntu16",
+  "192.168.10.17": "linux/ubuntu14",
+  "192.168.10.50": "linux/ubuntu16",
+  "192.168.10.25": "macos/unknown",
+  "192.168.10.19": "linux/ubuntu14",
+  "192.168.10.14": "windows/10",
+  "192.168.10.16": "linux/ubuntu16",
+  "192.168.10.5": "windows/8.1",
+  "192.168.10.51": "linux/ubuntu12",
+  "192.168.10.8": "windows/vista",
+  "192.168.10.15": "windows/10"
+ },
+ "model": {
+  "path": "models/v4_dedicated_A1",
+  "feature_version": 3,
+  "train_args": {
+   "cmd": "train",
+   "train": "data/train/mawi/records/mawi_day1.jsonl",
+   "eval": null,
+   "out": "models/v4_dedicated_A1",
+   "steps": 3000,
+   "batch": 512,
+   "lr": 0.001,
+   "temperature": 0.1,
+   "dim": 32,
+   "mask_a2": 0.3,
+   "mask_b": 0.3,
+   "middlebox_quirks": false,
+   "features": "A1",
+   "cap_per_family": 3200,
+   "eval_every": 250,
+   "seed": 0
+  },
+  "augment": {
+   "ttl": 0.8,
+   "mss": 0.4,
+   "ipid": 0.1,
+   "strip_opt": 0.02,
+   "ecn_bleach": 0.02
+  }
+ },
+ "versions": {
+  "python": "3.14.7",
+  "numpy": "2.5.4",
+  "torch": "2.14.1+cpu",
+  "sklearn": "1.9.1"
+ }
+}

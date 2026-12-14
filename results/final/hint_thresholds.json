@@ -1,0 +1,14 @@
+{
+ "rule": "largest distance with <= 1% of CIC unseen-family connections hinted",
+ "family_run": "results/final/AC_family",
+ "thresholds": {
+  "encoder A1": 0.0,
+  "encoder A1+A2": 0.2734,
+  "encoder A1+A2+B": 0.2805,
+  "encoder A1+B": 0.2701,
+  "gower A1": 0.9,
+  "gower A1+A2": 0.9,
+  "gower A1+A2+B": 0.9,
+  "gower A1+B": 0.9
+ }
+}

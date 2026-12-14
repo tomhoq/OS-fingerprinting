@@ -1,0 +1,453 @@
+{
+ "aggregate": [
+  {
+   "method": "encoder",
+   "features": "A1+A2+B",
+   "level": "family",
+   "scale": 0.5,
+   "hosts_seen": 11,
+   "hosts_unseen": 1,
+   "machines_correct": 11,
+   "machines": 12,
+   "conn": {
+    "coverage": 0.9135115843321536,
+    "accuracy": 1.0,
+    "accuracy_overall": 0.9135115843321536,
+    "unnamed": 0.08624056945146676,
+    "ref_labeled": 0.0,
+    "unseen_ref_labeled": 0.0,
+    "false_novel": 0.00024784621637966074,
+    "mixed_share": 0.0,
+    "mean_set_size": 1.0,
+    "novelty": 0.018792030670605243,
+    "unseen_unnamed": 0.9812079693293948,
+    "not_mislabeled": 1.0
+   },
+   "host": {
+    "coverage": 0.9101571653767596,
+    "accuracy": 1.0,
+    "accuracy_overall": 0.9101571653767596,
+    "unnamed": 0.08962978168227186,
+    "false_novel": 0.00021305294096841504,
+    "novelty": 0.018792030670605243,
+    "not_mislabeled": 1.0
+   }
+  },
+  {
+   "method": "encoder",
+   "features": "A1+A2+B",
+   "level": "version",
+   "scale": 0.5,
+   "hosts_seen": 7,
+   "hosts_unseen": 5,
+   "machines_correct": 9,
+   "machines": 12,
+   "conn": {
+    "coverage": 0.9998452491488703,
+    "accuracy": 0.9984715988237115,
+    "accuracy_overall": 0.9983170844939647,
+    "unnamed": 0.0,
+    "ref_labeled": 0.0,
+    "unseen_ref_labeled": 0.0,
+    "false_novel": 0.00015475085112968121,
+    "mixed_share": 0.0,
+    "mean_set_size": 2.884344528710726,
+    "novelty": 0.007593061300080252,
+    "unseen_unnamed": 0.4929069695660226,
+    "not_mislabeled": 0.5005000308661028
+   },
+   "host": {
+    "coverage": 0.9998575991058584,
+    "accuracy": 0.9989201861101986,
+    "accuracy_overall": 0.9987780716584339,
+    "unnamed": 0.0,
+    "false_novel": 0.00014240089414167218,
+    "novelty": 0.0040277613524532215,
+    "not_mislabeled": 0.39745487491933024
+   }
+  },
+  {
+   "method": "encoder",
+   "features": "A1+A2+B",
+   "level": "family",
+   "scale": 0.75,
+   "hosts_seen": 11,
+   "hosts_unseen": 1,
+   "machines_correct": 11,
+   "machines": 12,
+   "conn": {
+    "coverage": 0.9137098613052573,
+    "accuracy": 1.0,
+    "accuracy_overall": 0.9137098613052573,
+    "unnamed": 0.08624056945146676,
+    "ref_labeled": 0.0,
+    "unseen_ref_labeled": 0.0,
+    "false_novel": 4.956924327593215e-05,
+    "mixed_share": 0.0,
+    "mean_set_size": 1.0,
+    "novelty": 0.018760605870152724,
+    "unseen_unnamed": 0.9812393941298473,
+    "not_mislabeled": 1.0
+   },
+   "host": {
+    "coverage": 0.910325102039835,
+    "accuracy": 1.0,
+    "accuracy_overall": 0.910325102039835,
+    "unnamed": 0.08962978168227186,
+    "false_novel": 4.511627789311079e-05,
+    "novelty": 0.018760605870152724,
+    "not_mislabeled": 1.0
+   }
+  },
+  {
+   "method": "encoder",
+   "features": "A1+A2+B",
+   "level": "version",
+   "scale": 0.75,
+   "hosts_seen": 7,
+   "hosts_unseen": 5,
+   "machines_correct": 9,
+   "machines": 12,
+   "conn": {
+    "coverage": 0.9999613122872176,
+    "accuracy": 0.9984717762216118,
+    "accuracy_overall": 0.998433147632312,
+    "unnamed": 0.0,
+    "ref_labeled": 0.0,
+    "unseen_ref_labeled": 0.0,
+    "false_novel": 3.8687712782420303e-05,
+    "mixed_share": 0.0,
+    "mean_set_size": 2.884241884938291,
+    "novelty": 0.007407864683005124,
+    "unseen_unnamed": 0.49291931600716093,
+    "not_mislabeled": 0.500327180690166
+   },
+   "host": {
+    "coverage": 0.9999591135824678,
+    "accuracy": 0.9989204725525757,
+    "accuracy_overall": 0.9988795861350435,
+    "unnamed": 0.0,
+    "false_novel": 4.088641753209583e-05,
+    "novelty": 0.0037941360008504543,
+    "not_mislabeled": 0.397227534527818
+   }
+  },
+  {
+   "method": "encoder",
+   "features": "A1+A2+B",
+   "level": "family",
+   "scale": 1.0,
+   "hosts_seen": 11,
+   "hosts_unseen": 1,
+   "machines_correct": 11,
+   "machines": 12,
+   "conn": {
+    "coverage": 0.9137098613052573,
+    "accuracy": 1.0,
+    "accuracy_overall": 0.9137098613052573,
+    "unnamed": 0.08624056945146676,
+    "ref_labeled": 0.0,
+    "unseen_ref_labeled": 0.0,
+    "false_novel": 4.956924327593215e-05,
+    "mixed_share": 0.0,
+    "mean_set_size": 1.0,
+    "novelty": 0.018760605870152724,
+    "unseen_unnamed": 0.9812393941298473,
+    "not_mislabeled": 1.0
+   },
+   "host": {
+    "coverage": 0.910325102039835,
+    "accuracy": 1.0,
+    "accuracy_overall": 0.910325102039835,
+    "unnamed": 0.08962978168227186,
+    "false_novel": 4.511627789311079e-05,
+    "novelty": 0.018760605870152724,
+    "not_mislabeled": 1.0
+   }
+  },
+  {
+   "method": "encoder",
+   "features": "A1+A2+B",
+   "level": "version",
+   "scale": 1.0,
+   "hosts_seen": 7,
+   "hosts_unseen": 5,
+   "machines_correct": 9,
+   "machines": 12,
+   "conn": {
+    "coverage": 0.9999613122872176,
+    "accuracy": 0.9984717762216118,
+    "accuracy_overall": 0.998433147632312,
+    "unnamed": 0.0,
+    "ref_labeled": 0.0,
+    "unseen_ref_labeled": 0.0,
+    "false_novel": 3.8687712782420303e-05,
+    "mixed_share": 0.0,
+    "mean_set_size": 2.884241884938291,
+    "novelty": 0.007407864683005124,
+    "unseen_unnamed": 0.49291931600716093,
+    "not_mislabeled": 0.500327180690166
+   },
+   "host": {
+    "coverage": 0.9999591135824678,
+    "accuracy": 0.9989204725525757,
+    "accuracy_overall": 0.9988795861350435,
+    "unnamed": 0.0,
+    "false_novel": 4.088641753209583e-05,
+    "novelty": 0.0037941360008504543,
+    "not_mislabeled": 0.397227534527818
+   }
+  },
+  {
+   "method": "encoder",
+   "features": "A1+A2+B",
+   "level": "family",
+   "scale": 1.5,
+   "hosts_seen": 11,
+   "hosts_unseen": 1,
+   "machines_correct": 11,
+   "machines": 12,
+   "conn": {
+    "coverage": 0.9137098613052573,
+    "accuracy": 1.0,
+    "accuracy_overall": 0.9137098613052573,
+    "unnamed": 0.08624056945146676,
+    "ref_labeled": 0.0,
+    "unseen_ref_labeled": 0.0,
+    "false_novel": 4.956924327593215e-05,
+    "mixed_share": 0.0,
+    "mean_set_size": 1.0,
+    "novelty": 0.0028596568411790586,
+    "unseen_unnamed": 0.9971403431588209,
+    "not_mislabeled": 1.0
+   },
+   "host": {
+    "coverage": 0.910325102039835,
+    "accuracy": 1.0,
+    "accuracy_overall": 0.910325102039835,
+    "unnamed": 0.08962978168227186,
+    "false_novel": 4.511627789311079e-05,
+    "novelty": 0.0028596568411790586,
+    "not_mislabeled": 1.0
+   }
+  },
+  {
+   "method": "encoder",
+   "features": "A1+A2+B",
+   "level": "version",
+   "scale": 1.5,
+   "hosts_seen": 7,
+   "hosts_unseen": 5,
+   "machines_correct": 9,
+   "machines": 12,
+   "conn": {
+    "coverage": 0.9999613122872176,
+    "accuracy": 0.9984717762216118,
+    "accuracy_overall": 0.998433147632312,
+    "unnamed": 0.0,
+    "ref_labeled": 0.0,
+    "unseen_ref_labeled": 0.0,
+    "false_novel": 3.8687712782420303e-05,
+    "mixed_share": 0.0,
+    "mean_set_size": 2.884241884938291,
+    "novelty": 0.001160565467004136,
+    "unseen_unnamed": 0.4991666152231619,
+    "not_mislabeled": 0.500327180690166
+   },
+   "host": {
+    "coverage": 0.9999591135824678,
+    "accuracy": 0.9989204725525757,
+    "accuracy_overall": 0.9988795861350435,
+    "unnamed": 0.0,
+    "false_novel": 4.088641753209583e-05,
+    "novelty": 0.0006139461950557212,
+    "not_mislabeled": 0.397227534527818
+   }
+  },
+  {
+   "method": "encoder",
+   "features": "A1+A2+B",
+   "level": "family",
+   "scale": 2.0,
+   "hosts_seen": 11,
+   "hosts_unseen": 1,
+   "machines_correct": 11,
+   "machines": 12,
+   "conn": {
+    "coverage": 0.9137296890025677,
+    "accuracy": 1.0,
+    "accuracy_overall": 0.9137296890025677,
+    "unnamed": 0.08625048330012194,
+    "ref_labeled": 0.0,
+    "unseen_ref_labeled": 0.0,
+    "false_novel": 1.982769731037286e-05,
+    "mixed_share": 0.0,
+    "mean_set_size": 1.0,
+    "novelty": 0.0028596568411790586,
+    "unseen_unnamed": 0.9971403431588209,
+    "not_mislabeled": 1.0
+   },
+   "host": {
+    "coverage": 0.9103425077705459,
+    "accuracy": 1.0,
+    "accuracy_overall": 0.9103425077705459,
+    "unnamed": 0.08964008649874308,
+    "false_novel": 1.7405730710946073e-05,
+    "novelty": 0.0028596568411790586,
+    "not_mislabeled": 1.0
+   }
+  },
+  {
+   "method": "encoder",
+   "features": "A1+A2+B",
+   "level": "version",
+   "scale": 2.0,
+   "hosts_seen": 7,
+   "hosts_unseen": 5,
+   "machines_correct": 9,
+   "machines": 12,
+   "conn": {
+    "coverage": 0.9999806561436088,
+    "accuracy": 0.9984718057839249,
+    "accuracy_overall": 0.9984524914887032,
+    "unnamed": 0.0,
+    "ref_labeled": 0.0,
+    "unseen_ref_labeled": 0.0,
+    "false_novel": 1.9343856391210152e-05,
+    "mixed_share": 0.0,
+    "mean_set_size": 2.8842441241899603,
+    "novelty": 0.0011358725847274522,
+    "unseen_unnamed": 0.49917896166430026,
+    "not_mislabeled": 0.5003148342490277
+   },
+   "host": {
+    "coverage": 0.999979556791234,
+    "accuracy": 0.9989204725525757,
+    "accuracy_overall": 0.9989000293438096,
+    "unnamed": 0.0,
+    "false_novel": 2.0443208766047917e-05,
+    "novelty": 0.000581603483527426,
+    "not_mislabeled": 0.3972178624125264
+   }
+  },
+  {
+   "method": "encoder",
+   "features": "A1+A2+B",
+   "level": "family",
+   "scale": 3.0,
+   "hosts_seen": 11,
+   "hosts_unseen": 1,
+   "machines_correct": 11,
+   "machines": 12,
+   "conn": {
+    "coverage": 0.9137396028512229,
+    "accuracy": 1.0,
+    "accuracy_overall": 0.9137396028512229,
+    "unnamed": 0.08625048330012194,
+    "ref_labeled": 0.0,
+    "unseen_ref_labeled": 0.0,
+    "false_novel": 9.91384865518643e-06,
+    "mixed_share": 0.0,
+    "mean_set_size": 1.0,
+    "novelty": 0.0028282320407265415,
+    "unseen_unnamed": 0.9971717679592734,
+    "not_mislabeled": 1.0
+   },
+   "host": {
+    "coverage": 0.9103469041865875,
+    "accuracy": 1.0,
+    "accuracy_overall": 0.9103469041865875,
+    "unnamed": 0.08964008649874308,
+    "false_novel": 1.300931466930322e-05,
+    "novelty": 0.0028282320407265415,
+    "not_mislabeled": 1.0
+   }
+  },
+  {
+   "method": "encoder",
+   "features": "A1+A2+B",
+   "level": "version",
+   "scale": 3.0,
+   "hosts_seen": 7,
+   "hosts_unseen": 5,
+   "machines_correct": 9,
+   "machines": 12,
+   "conn": {
+    "coverage": 0.9999806561436088,
+    "accuracy": 0.9984718057839249,
+    "accuracy_overall": 0.9984524914887032,
+    "unnamed": 0.0,
+    "ref_labeled": 0.0,
+    "unseen_ref_labeled": 0.0,
+    "false_novel": 1.9343856391210152e-05,
+    "mixed_share": 0.0,
+    "mean_set_size": 2.8842441241899603,
+    "novelty": 0.0011111797024507685,
+    "unseen_unnamed": 0.4991913081054386,
+    "not_mislabeled": 0.5003024878078893
+   },
+   "host": {
+    "coverage": 0.999979556791234,
+    "accuracy": 0.9989204725525757,
+    "accuracy_overall": 0.9989000293438096,
+    "unnamed": 0.0,
+    "false_novel": 2.0443208766047917e-05,
+    "novelty": 0.0005656464081453083,
+    "not_mislabeled": 0.39720819029723475
+   }
+  }
+ ],
+ "reference": [
+  {
+   "method": "encoder",
+   "features": "A1+A2+B",
+   "epsilon": 0.10664842383802976,
+   "clusters": 206,
+   "reference_connections": 300692,
+   "reference_noise_share": 0.04463371157197393,
+   "labeled_connections_in_clusters": 132089,
+   "labeled_connections": 132691,
+   "family_named": 22,
+   "family_mixed": 0,
+   "family_unnamed": 184,
+   "version_named": 22,
+   "version_mixed": 0,
+   "version_unnamed": 184,
+   "clusters_by_provenance": {
+    "lab": 21,
+    "unnamed": 184,
+    "signature": 1
+   },
+   "conflicts": 0,
+   "scan_like_unnamed": 50,
+   "signature_behaviour_agreement": 0.9842373091721485
+  }
+ ],
+ "novel_pool": [
+  {
+   "method": "encoder",
+   "features": "A1+A2+B",
+   "family": {
+    "clusters": 6,
+    "noise_share": 0.03820598006644518,
+    "purity": 1.0
+   },
+   "version": {
+    "clusters": 6,
+    "noise_share": 0.03820598006644518,
+    "purity": 1.0
+   },
+   "connections": 602
+  }
+ ],
+ "version_ceiling": {
+  "A1+A2+B": {
+   "all": 0.6280079281940749,
+   "by_family": {
+    "linux": 0.47176985272223365,
+    "macos": 1.0,
+    "windows": 0.5403251179863661
+   }
+  }
+ }
+}

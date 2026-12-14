@@ -315,7 +315,7 @@ Written to `--out` (default `models/encoder`; use one directory per feature set,
 **Clusters are built from unlabeled traffic only; labels are attached afterwards [MUST].** This is the deployment design (section 10): the honeypot clusters what it sees, and labeled connections only name the clusters.
 
 1. Embed an **unlabeled reference set** with the model under test (`--reference`: a random sample of MAWI, honeypot captures). It never contains the labeled evaluation hosts, and its labels, if any, are ignored.
-2. HDBSCAN on the reference embeddings (Euclidean on L2-normalized vectors, equivalent to cosine). Start with `min_cluster_size = 15`, `min_samples = 5`; fix on validation data, then freeze.
+2. HDBSCAN on the reference embeddings (Euclidean on L2-normalized vectors, equivalent to cosine). `min_cluster_size = 15`, `min_samples = 5`, chosen on the validation set and frozen on 2026-11-02 (9.4.1).
 3. **Merge close clusters:** clusters whose closest members are within **ε** are merged (single linkage over clusters). ε is derived **without labels or test data**: apply each training augmentation (8.2) on its own to reference tuples, keep the applications that change the featurized tuple, and take the 95th percentile of the embedding distance between tuple and augmented copy. ε therefore means "the variation the model was told to tolerate". Gower gets its own ε, computed the same way in Gower distance.
 4. **No centroid and no radius.** Assignment (9.2) uses HDBSCAN's own density scale: the **core distance** of each cluster member (distance to its `min_samples`-th nearest fitted point, duplicates counted), floored by ε.
 5. **Attach labels:** assign the labeled connections of the training hosts to the clusters (rule 9.2). A cluster is named L if ≥ 90% of the labeled connections it received carry L, `mixed` if no label reaches 90%, and **unnamed** if it received none. Done at family level (Windows, Linux, macOS, tool) and version level.
@@ -328,10 +328,22 @@ A connection joins the cluster of its **nearest cluster member** m if its distan
 
 ### 9.3 Protocol
 
-- **Leave-one-host-out on CIC-IDS2017:** the reference clusters are fixed; the 11 training hosts name them, the held-out host is tested, repeat for all 12, average.
-- Hosts whose OS is absent from the remaining 11 (the Mac; Vista, 7, 8.1 at version level) must come out as **novel**: this is the novelty test.
+- **Labeled data:** the merged file from `scripts/build_labeled.py` (CIC-IDS2017, UNSW daily traces, UNSW-IoTraffic, IoT-23, lab VMs). Every record carries a dataset and a label tier, fixed before any result was seen:
+  - **A**: OS documented for that machine (CIC-IDS2017 hosts, lab VMs);
+  - **C**: OS documented for the device or its product (e.g. Android phones, iPhone, Hue);
+  - **C-indirect**: OS documented only for a related model or product line;
+  - **D**: no documented OS; never names a cluster or is scored, used only to describe open-set behaviour.
+  The **main result uses A and C** (`--tiers A C`); a **sensitivity run adds C-indirect**. Labels never come from the traffic's signature (section 5).
+- **Validation and test.** CIC-IDS2017 Monday was the **development and validation set**: every design choice (model v4 over v5, feature sets, dropping the MSS-multiple feature, the ε rule, purity, assignment scale, hint distance, HDBSCAN parameters) was made on its results. All parameters were **frozen on 2026-11-02**, before any other labeled dataset was scored (9.4.1). The **test sets** are the UNSW daily traces, UNSW-IoTraffic, IoT-23 and the lab VMs. CIC hosts still name clusters in test folds (naming data, not tuning), but CIC scores are reported separately as validation numbers; the headline result is over the non-CIC hosts. Before freezing, the lab and UNSW signatures were inspected only to check labels and to define the data filters below (traffic a honeypot cannot receive), never scored.
+- **Reference set:** MAWI 2017 (2017-07-03), MAWI 2026 (day 1, the encoder's training day) and the honeypot hour, 300,000 connections sampled from each MAWI file. Both years are needed because the labeled devices span 2016 to 2026; a second run with MAWI 2026 and the honeypot only is the deployment check (how many old-stack connections become novel because of their age). The clusters are inspected without labels first (`--clusters-only`).
+- **Leave-one-host-out** (`--holdout host`): the reference clusters are fixed; all other labeled hosts name them, the held-out host is tested, repeat for every host.
+- **Leave-one-dataset-out** (`--holdout dataset`): each fold holds out every host of one dataset group, so names come only from other datasets: does a fingerprint learned in one network name the same OS in another? The UNSW daily traces and UNSW-IoTraffic are one group (same lab, same devices).
+- **Leave-one-family-out** (`--holdout family`): each fold holds out every host of one OS family, so that family is unseen. Any named verdict is then a mislabel; the right outcomes are novel or unnamed. This is the family-level novelty test (in the other modes every family stays seen).
+- Hosts whose OS is absent from the hosts that name the clusters in that fold must come out as **novel** or unnamed: this is the novelty test.
+- **Level:** classification is by OS family (Windows, Linux, macOS). Version level is reported only for hosts with a known version; hosts labeled `unknown` or `unspecified` neither name clusters nor are scored at version level.
+- **Lab captures** keep only traffic a honeypot could receive: IPv4, public destinations, no connections from the OS to its own vendor's network, no update checks (`scripts/ingest_lab.py`). Late SYN retransmissions are dropped everywhere (same 4-tuple and ISN within 130 s).
 - **Metrics:** for seen-OS hosts, coverage (share assigned to a named or mixed cluster), accuracy on those (family and version), unnamed share, false-novel rate; for unseen-OS hosts, novelty (share novel) and not-mislabeled (novel + unnamed); purity of clusters formed from the novel pool; reference statistics (clusters, noise share, named / mixed / unnamed clusters).
-- Report **per connection and per host** (chatty hosts otherwise dominate), plus unique-fingerprint counts.
+- Report **per connection and per host** (chatty hosts otherwise dominate), plus unique-fingerprint counts, **per dataset group and per tier**.
 - **Accuracy vs coverage curves:** sweep the assignment threshold multiplier (`--scales` 0.5 to 3) instead of comparing at one threshold.
 - **Per-machine verdict:** each held-out machine's most frequent outcome; a machine counts as identified if that outcome is its label (seen OS) or novel / unnamed (unseen OS). Reported as identified / total.
 - **Version level:** a cluster whose labeled connections reach no single version with 90% is named by the smallest set of versions (most frequent first) that does, if they share a family, e.g. `linux/{ubuntu12|ubuntu14|ubuntu16}`; a prediction is correct if the true version is in the set, and the mean set size is reported. The **version ceiling** (each tuple predicted as its most frequent version, all labels known) bounds what any method can reach on these features.
@@ -344,17 +356,17 @@ A connection joins the cluster of its **nearest cluster member** m if its distan
 | Exact match (A1) | A1 (the JA4T string) | each JA4T string present in the reference is a zero-tolerance cluster, named by the training hosts' connections with that string; string absent from the reference = novel; one point on the curve |
 | Gower + HDBSCAN | same groups as compared model | hand-designed distance baseline (blocking on hard features, Gower within blocks) |
 | Encoder + HDBSCAN | A1, A1+A2, A1+B, A1+A2+B | the method, one model per set |
-| Supervised random forest | A1+A2+B | upper bound with labels normally unavailable; trained on the 11 labeled hosts, ignores the reference |
-| p0f v3 | its own database (`p0f.fp`, Zalewski) | external expert database, not built from the evaluation hosts: no folds, every host scored once; run through Telltale's `f0p` (which matches against `p0f.fp`) on a classic-pcap copy of the labeled hosts' TCP packets (`filter_pcap.py`), scored by `baseline_p0f.py`; versions via an explicit consistency table |
+| Supervised random forest | A1+A2+B | upper bound with labels normally unavailable; trained on the fold's labeled hosts, ignores the reference |
+| p0f v3 | its own database (`p0f.fp`, Zalewski) | external expert database, not built from the evaluation hosts: no folds, every host scored once; run through Telltale's `f0p` (which matches against `p0f.fp`) on a classic-pcap copy of the labeled hosts' TCP packets (`filter_pcap.py`), scored by `baseline_p0f.py`; for the merged file, `--rebuild` writes each labeled record as a SYN (`distort.syn_packet`, validated 1799/1800) so p0f is scored on exactly the same connections, tiers and retransmission filter (the 59 IPv6 SYNs get no verdict); versions via an explicit consistency table |
 
-In every fold, exact match, Gower, the encoder and the random forest learn from the same 11 hosts and are scored on the same held-out host. **Exact match** is an ablation, not the JA4T product: its "database" is the set of JA4T strings those hosts sent (and that occur in the reference), named by the same rule as the clusters; it isolates the value of learned tolerance over exact matching on identical information and identical naming data. p0f is the one external-database baseline.
+In every fold, exact match, Gower, the encoder and the random forest learn from the same labeled hosts and are scored on the same held-out hosts. **Exact match** is an ablation, not the JA4T product: its "database" is the set of JA4T strings those hosts sent (and that occur in the reference), named by the same rule as the clusters; it isolates the value of learned tolerance over exact matching on identical information and identical naming data. p0f is the one external-database baseline.
 
 ### 9.4.1 Implementation choices in `evaluate.py`
 
 - **Labels** are `family/version` strings written to `data/test/<dataset>/labels.csv` from the documented IP table (5.1) and attached by the extractor (`--labels --only-labeled`). CIC version labels: `ubuntu12`, `ubuntu14`, `ubuntu16`, `vista`, `7`, `8.1`, `10`, `unknown` (Mac); 32 and 64-bit builds share a version.
-- **Reference sample:** each `--reference` file contributes a uniform random sample (reservoir, seeded) of `--reference-sample` = 100,000 connections; records whose host is a labeled evaluation host are dropped.
-- **HDBSCAN input:** unique tuples of the active feature set, each repeated min(count, `--max-repeat` = 25) times, at most `--max-fit` = 60000 points (Gower: at most `--max-block` = 4000 points per block). Bounds cost and keeps a chatty tuple from dominating density while a single-tuple stack can still form a cluster.
-- **Reference clusters do not depend on the held-out host**, so they are computed once per feature set and method; only naming changes per fold. `clusters_<method>_<features>.csv` lists them with the names they get when all 12 hosts attach labels.
+- **Reference sample:** each `--reference` file contributes a uniform random sample (reservoir, seeded) of `--reference-sample` = 300,000 connections; records whose host is a labeled evaluation host are dropped.
+- **HDBSCAN input:** unique tuples of the active feature set, each repeated min(count, `--max-repeat` = 25) times, at most `--max-fit` = 100,000 points (Gower: at most `--max-block` = 4000 points per block). Bounds cost and keeps a chatty tuple from dominating density while a single-tuple stack can still form a cluster.
+- **Reference clusters do not depend on the held-out host or on the labeled data at all**, so they are computed once per feature set and method; only naming changes per fold. The reference records come first in the tuple table (their indices, hence sampling and HDBSCAN input order, ignore the labeled file) and each method's clustering has its own seeded generator. `cluster_hash` (in `metrics.json` and `clusters_summary.json`) fingerprints a clustering by its feature tuples, so a `--clusters-only` run and an evaluation run can be checked to use identical clusters. `clusters_<method>_<features>.csv` lists them with the names they get when all labeled hosts attach labels.
 - **Why the merge (3) is needed:** without it, every tuple with enough connections becomes its own perfectly dense HDBSCAN cluster (its copies are at distance 0), so the radius is 0 and assignment degenerates into exact matching. Example in MAWI: two clusters with the same JA4T, TTL range, DF and handshake status, differing only in source port range, sat 0.1 apart.
 - **Merge implementation:** HDBSCAN's own `cluster_selection_epsilon` plays this role, but scikit-learn's implementation crashes on data with many duplicate points, so `merge_close` applies the merge after HDBSCAN. `--epsilon` accepts a fixed value instead of `auto`.
 - **Distances** are computed in float64 so that identical tuples are at distance exactly 0 (float32 left ~3e-4 of rounding noise, enough to make every exact match novel against a radius-0 cluster).
@@ -365,7 +377,8 @@ In every fold, exact match, Gower, the encoder and the random forest learn from 
 - **Random forest:** 200 trees, closed set, sample weights so every training host contributes equally.
 - **Novel pool:** novel connections at the main percentile are pooled over all folds before re-clustering (one fold's pool is a single host and trivially pure).
 - **Leakage guard:** `evaluate.py` refuses a model whose training file lies under `data/test/` or `data/validation/` or is the test file, and a reference file that is the test file. Using the encoder's own training data (MAWI) as reference is allowed: it is unlabeled and not evaluation data. Honeypot captures used as reference or evaluation must then be excluded from encoder training.
-- HDBSCAN parameters are the section 9.1 starting values; not yet tuned on validation data **[TODO]**.
+- **Frozen settings (2026-11-02, chosen on CIC-IDS2017 Monday, the script defaults):** model `models/v4_nomult`; HDBSCAN `min_cluster_size` 15, `min_samples` 5; ε = 95th percentile of augmentation distances over 3,000 reference tuples; naming purity 0.9; assignment scale 1.0; hint distance 0.9; reference names need 3 sources and a labeled share of 0.5; scanner rule 100 destinations; reference sample 300,000 per file; `--max-repeat` 25, `--max-fit` 100,000; seed 0. Changing any of these after test data has been scored makes the test result a validation result.
+- **Post-freeze change (2026-11-04): hint distance.** The frozen hint distance (0.9) hints every flagged connection, so an unseen family is always hinted, always wrongly (`results/final/AC_family`). Reported hints now use a per-method limit chosen on the CIC hosts only (`scripts/hint_thresholds.py` -> `results/final/hint_thresholds.json`: the largest distance at which at most 1% of the CIC connections of the leave-one-family-out run get a hint; the frozen 0.9 is kept where an unseen family is never hinted). It is applied to the saved hints (each keeps its distance; same as a re-run) and changes no verdict; the strict scores are unaffected. Results are reported strict and +hints side by side, and the +hints numbers are marked as post-freeze.
 
 ### 9.4.2 Reference labels for unnamed clusters (`reference_labels.py`)
 
@@ -400,6 +413,116 @@ Same protocol as 9.3: reference clusters fixed, named per fold by the 11 trainin
 - **p0f** receives the distorted records as rebuilt SYN packets (`distort.syn_packet`); validated: on undistorted connections the rebuilt SYNs give p0f's verdict on the real packets in 1799 of 1800 cases.
 - **Outcomes** (family level): correct, fooled (target for spoof), flagged (novel / unnamed), mixed. For the unseen Mac, novel or unnamed counts as correct.
 - **Assumptions to state:** SYN-only spoofing assumes the server offered window scaling (it then reads the kernel's ACK window with the spoofed scale); the spoof template is the most frequent SYN of the target family in the CIC data. No real captures validate the simulation (threat to validity).
+
+### 9.4.4 Coarse keys: one key per OS family (`coarse_key.py`, post-freeze experiment of 2026-11-04)
+
+The encoder separates versions of one family about as far as it separates families (its training positives are distorted copies of one tuple), so its clusters fragment a family and its distances cannot tell a new version from a new OS (thesis lessons E21). p0f covers families by hand-written wildcards over the fields that vary between versions. This experiment tests that idea without an embedding: exact matching on keys coarser than JA4T.
+
+- **Candidate keys, fixed before any result** (fine to coarse): K0 = JA4T (check: reproduces the exact baseline); K1 = option layout + initial TTL bucket + DF + scale; K2 = option layout + TTL bucket + DF; K3 = option layout + TTL bucket.
+- **Choice on CIC-IDS2017 only** (leave-one-host-out among the 12 CIC hosts): the finest key with no wrong family on CIC and at most 1% of the scanner-signature reference connections (zmap, masscan, Mirai: crafted packets, not an OS) in keys named as an OS; among those, the most CIC connections named. Chosen: **K2** (`results/final/coarse_select/choice.json`).
+- **Scoring:** as the exact baseline (same reference sample, a labeled key absent from the reference is novel, purity 0.9, reference signature names, `evaluate.host_record` / `aggregate`), with host, dataset and family holdouts on all labeled hosts (`results/final/coarse_AC_*`). Also reported: the share of the reference that the labeled hosts would name as an OS.
+- **Two levels:** family from the coarse key, version (or "new stack within the family") from the encoder clusters; no retraining.
+- **Stability of the base key** (`coarse_key_report.py` -> `results/final/coarse_keys/`): per family and labeled version, the share of connections in the family's base key, placed at the release year (2007-2026); the K2 keys the labeled hosts name, with their reference coverage; and, for MAWI 2017 and 2026 (non-scanning sources), the family shares of the named connections next to StatCounter's all-platform shares (October 2026). The comparison with StatCounter describes the reference population (a transit link, TCP only), it is not a validation of the shares.
+- **Limit:** only three families are labeled and they already differ in TTL and option layout, so the unseen-family test is weak for coarse keys: an OS sharing a known family's layout would be named as that family. The scanner-signature check is the only measured "not this OS" class.
+
+### 9.4.5 Version level: clustering within family-key groups (`evaluate.py --partition k2`, post-freeze, 2026-11-06)
+
+The family comes from the coarse key (9.4.4); the encoder's job is the level below. 70-79% of the labeled connections send a tuple that more than one version also sends, so a version answer is a **set of versions** where versions are identical, and the useful outputs are: the version set, a **new stack within a known family**, and device class within a family (Android vs desktop Linux, iPhone vs Mac).
+
+- **`--partition k2`:** reference tuples are split by their K2 key (option layout, TTL bucket, DF), which is read from the packet (no labels). HDBSCAN (frozen settings, `allow_single_cluster` inside a group, one generator per group) runs inside each group, and a labeled tuple is assigned only to a cluster of its own group (a group without clusters: novel). Model, ε, naming, scoring and hints are unchanged.
+- **`--holdout version`:** each fold holds out every host of one label, so the held-out version is unseen at version level (family still seen). The right outcome for a held-out version is novel or unnamed **when its tuple differs from every other version's**; when it is identical, any answer names another version, so the two cases are reported separately (`assignments_*.csv` now carries the version prediction per tuple).
+- **Runs:** `results/final/AC_version`, `AC_version_k2`, `AC_host_k2` (tiers A + C, the 2017 + 2026 + honeypot reference).
+- **Decision rule, fixed before the runs, on CIC hosts only:** adopt `--partition k2` if, at version level, (a) host-holdout accuracy on named connections does not drop, and (b) the mean version-set size drops or the share of held-out-version connections with a distinct tuple that come out novel or unnamed rises. Test hosts are then reported for both settings.
+- **Outcome (2026-11-06):** the rule is met only at rounding level (encoder A1+B and A1+A2+B: about 45 of 51,000 CIC connections move from novel to named, so the mean set size goes from 2.884 to 2.882 and accuracy is unchanged); Gower is identical. Unpartitioned A1+A2 and A1+A2+B clusters never span two K2 groups, so the partition is close to a no-op. Recorded as no material effect, so it is **not adopted**, and the unpartitioned runs stay the reported ones (thesis lessons E24).
+
+### 9.4.6 Spoofing check on the final setup (`distortion_eval.py`, post-freeze, 2026-11-06)
+
+Re-run of the spoof scenarios (9.5 #5) with the final selection (tiers A + C, retransmission filter, the 2017 + 2026 +
+honeypot reference, all labeled hosts, one host held out) and an undistorted scenario (`--groups none`), which gives
+each method's flag rate on normal traffic: a consistency check is only useful if it flags spoofs and not real hosts.
+Methods added next to p0f, exact, Gower, encoder and random forest, all on the same A1+A2+B tuple:
+
+- **coarse (K2):** the family from the coarse key, no check (the SYN-only reading, like p0f).
+- **rule_ttl:** K2 family, flagged when the handshake ACK's TTL differs from the SYN's.
+- **rule_lookup:** K2 family, flagged when the exact A1+A2+B tuple was never seen (training hosts or reference): an
+  embedding-free check on the same features.
+- **k2+encoder:** K2 family, flagged when the encoder (A1+A2+B) does not name the same family.
+
+Read as: SYN-only spoof flagged / fooled, full spoof (SYN and ACK rewritten) fooled (no method can see it), and the
+flag rate on undistorted traffic, for CIC and test hosts apart. Results: `results/final/spoof_AC/`.
+- **Outcome (2026-11-06):**
+  - **SYN-only spoofs** are flagged in 99% (CIC) and 98% (test) of connections by K2 + encoder, and in 99% and 97% by the lookup rule. p0f, exact JA4T, random forest and K2 alone are fooled 100%.
+  - **Cost on real traffic:** the lookup rule flags 1.6% (CIC) and 15.7% (test); K2 + encoder flags 17.6% and 36%.
+  - **TTL rule:** flags 0–0.7% of real traffic, but only catches spoofs that change the initial TTL (Windows against Linux or macOS: 97–99%; Linux against macOS: 0%).
+  - **Full spoofs** (SYN and ACK rewritten) fool every method.
+  - **Conclusion:** the handshake features (B) detect the spoof, and the embedding adds nothing over an exact lookup on the same tuple (thesis lessons E27).
+  - **Path changes on real traffic (`results/final/path_AC/`, same setup, `--groups none path`):**
+    - **MSS clamping:** the lookup rule flags 90–91% of clamped real connections (CIC / test). K2 + encoder flags 21% / 36%, close to its undistorted rate.
+    - **IP ID rewriting:** lookup 8% / 74%, K2 + encoder 18% / 44%.
+    - **TTL hops:** no method changes.
+    - **Revised conclusion:** the encoder's contribution is tolerance to path changes. An exact lookup on the same features cannot tell a clamped connection from a spoof (thesis lessons E29).
+  - **Flag variants (`results/final/flag_variants_AC/`, chosen on CIC hosts only):**
+    - **Strict** (flag only when the encoder names another family): catches no spoofs; rejected.
+    - **Encoder + lookup** (flag only when the tuple is unseen and the encoder disagrees): spoofs 0.99 / 0.97, normal 0.016 / 0.155, MSS clamping 0.21 / 0.34 (CIC / test). Chosen as the final check (thesis lessons E30).
+
+### 9.4.7 Random per-connection split (`random_split.py`, post-freeze, 2026-11-13)
+
+For comparability with the literature, which mostly uses random splits over connections or sessions (for example
+10-fold cross-validation in Fan et al. 2019): every labeled connection goes to one of 5 folds at random, so a test
+connection's host, and usually its exact tuple, is also in training. The record selection, reference, clustering,
+naming and scoring are the same as evaluate.py (functions reused). Methods: exact JA4T, coarse K2, Gower and encoder
+(A1+A2+B), random forest. Family and version level, CIC and test hosts apart. This is a comparison row only: it measures
+recognition of known hosts, not of new ones, so the host holdout stays the main result. Results: `results/final/random_split/`.
+
+### 9.4.8 Final configuration (chosen 2026-11-18, exported to Telltale)
+
+The architecture the thesis ends with, and exactly what `scripts/export_telltale.py` exports
+(`models/v4_nomult/telltale/`; `meta.json` there records every setting and a hash of each file).
+
+- **Family:** the coarse key K2 (option layout / initial-TTL bucket / DF, SPEC 9.4.4). In Telltale this is f0p
+  (p0f.fp), which gives the same family (0.9997 on the original captures). No learning involved. **Not exported:**
+  K2 adds nothing over f0p, so Telltale gets one new method only, the A1+A2+B fingerprint with the encoder inside it.
+  Fusion compares that method's cluster family with f0p's family.
+- **Version:** not identifiable from the SYN (ceiling 0.61-0.67). Reported as the version set (era) of the tuple's
+  named encoder cluster, never as a single version.
+- **Spoof check (chosen on CIC hosts only, thesis lessons E30, code name `k2+enc_lookup`):** flag a connection when
+  its A1+A2+B tuple is **not in the fingerprint set** AND the **encoder's cluster does not name the K2 / f0p family**.
+  Otherwise the family stands. Measured (CIC / test): SYN-only spoofs flagged 0.99 / 0.97; false flags on normal
+  traffic 0.016 / 0.155, MSS clamping 0.21 / 0.34, IP ID rewriting 0.04 / 0.26.
+- **Fingerprint set:** every exact A1+A2+B tuple seen in the reference sample or the labeled data (tiers A C).
+- **Encoder and clusters:**
+  - model `models/v4_nomult` (feature version 3, masked training, used with A1+A2+B);
+  - reference: `mawi_20170703`, `mawi_day1_isn` (MAWI 2026), honeypot `hp-20260928-23`, 300,000 connections per
+    file, seed 0, sources with at least 100 destinations removed as scanners;
+  - HDBSCAN min_cluster_size 15, min_samples 5, epsilon auto (95th percentile), max_fit 100,000, one clustering over
+    all reference tuples (no K2 partition);
+  - assignment: nearest member within max(core distance, epsilon) x 1.0;
+  - names: labeled majority at purity 0.9 from all labeled hosts (tiers A C, retransmission filter), then
+    reference names (at least 3 sources, at least half the connections labeled).
+  These are the settings of `results/final/AC_host`, except that no host is held out when naming. The clustering
+  itself is that of the spoof, path and flag-variant runs (`spoof_AC`, `path_AC`, `flag_variants_AC`, and
+  `random_split`): epsilon 0.0554, 258 clusters, so the exported check is the one whose numbers are quoted above.
+  `AC_host` got epsilon 0.0497 and 271 clusters with the same settings. The only difference is the order of the table
+  (`evaluate.py` puts the reference first, the others the labeled records), which changes which 3,000 tuples the
+  automatic epsilon samples. Both are label-free; epsilon moves by about 10% between the two samples.
+- **Export (2026-11-18):** 52,078 fingerprints (one per tuple; raw key -> features checked one-to-one), 48 named
+  clusters, search table 4,908 of 37,521 member tuples (646 named + 4,262 that can block them). The cut-down search
+  equals the full search on all 52,078 known and 20,000 augmented tuples, in float64 and float32. Files: fingerprints
+  2.8 MB, search table 2.1 MB, encoder 138 KB.
+- **Deployment addition: anchors (2026-11-18, `export_telltale.py --anchors`, thesis lessons E32).** Labeled tuples
+  in no named cluster (92, e.g. Server 2019 / 2025, IoT-23, Dropcams) become anchors, named by their own labels at
+  purity 0.9. They are searched only when the reference clusters give no name, within epsilon (0.0554), so no named
+  answer changes and `search.tsv` stays identical. Measured with anchors from the training hosts only
+  (`results/final/anchors_AC/`, CIC / test): SYN-only spoofs flagged 0.990 / 0.971 (unchanged); false flags on MSS
+  clamping 0.211 / 0.262 (was 0.212 / 0.335) and IP ID rewriting 0.040 / 0.181 (was 0.040 / 0.258); full-stack spoofs
+  flagged 0.002 / 0.085 (was 0.002 / 0.153; these are real stacks and were never claimed). Untested: a single-VM
+  version matching its own anchors (the holdout removes them). Exports: `models/v4_nomult/telltale/` (evaluated
+  configuration, no anchors) and `models/v4_nomult/telltale_anchors/` (with anchors, the one to deploy); labeled
+  connections in a named cluster or anchor 1.000 (0.952 without; in-sample by construction).
+- **Not part of it:** the encoder or Gower as a standalone family classifier, random forest, the TTL rule, the strict
+  encoder variant (catches no spoofs), K2-partitioned clustering (section 13 / SPEC 9.4.5, a version experiment only).
+- **Open:** whether a hand-made fingerprint that ignores MSS and IP ID tolerates path changes as well as the encoder.
+  If it does, the encoder can be dropped from the check without changing the method's output fields.
 
 ### 9.5 Experiments
 

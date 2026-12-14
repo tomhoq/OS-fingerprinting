@@ -1,0 +1,24 @@
+p0f on the original captures (no rebuilding), connections per verdict
+dataset      host             label                 conns  named family right  verdicts
+cic-ids2017  192.168.10.12    linux/ubuntu16        11255  1.000        1.000  Linux 3.11 and newer:11255
+cic-ids2017  192.168.10.14    windows/10            10541  1.000        1.000  Windows 7 or 8:10525; Windows NT kernel 5.x:15; no p0f session:1
+cic-ids2017  192.168.10.15    windows/10             6954  1.000        1.000  Windows 7 or 8:6949; Windows NT kernel 5.x:5
+cic-ids2017  192.168.10.16    linux/ubuntu16         8821  1.000        1.000  Linux 3.11 and newer:8821
+cic-ids2017  192.168.10.17    linux/ubuntu14         7726  1.000        1.000  Linux 3.11 and newer:7726
+cic-ids2017  192.168.10.19    linux/ubuntu14         5578  1.000        1.000  Linux 3.11 and newer:5578
+cic-ids2017  192.168.10.25    macos/unknown         31797  1.000        1.000  Mac OS X 10.x:31797
+cic-ids2017  192.168.10.5     windows/8.1           20524  1.000        1.000  Windows 7 or 8:20466; Windows NT kernel 5.x:58
+cic-ids2017  192.168.10.50    linux/ubuntu16          262  1.000        1.000  Linux 3.11 and newer:262
+cic-ids2017  192.168.10.51    linux/ubuntu12         9559  1.000        1.000  Linux 3.11 and newer:9559
+cic-ids2017  192.168.10.8     windows/vista          8673  1.000        1.000  Windows 7 or 8:8673
+cic-ids2017  192.168.10.9     windows/7              9994  1.000        1.000  Windows 7 or 8:9994
+lab          debian12-a       linux/debian12         6056  1.000        1.000  Linux 2.2.x-3.x:6056
+lab          fedora44-a       linux/fedora44         2351  0.997        1.000  Linux 2.2.x-3.x:2343; unknown:8
+lab          macos15-a        macos/macos15          5219  0.999        1.000  Mac OS X:5214; unknown:5
+lab          macos26-a        macos/macos26          4144  0.999        1.000  Mac OS X:4141; unknown:3
+lab          server2019-a     windows/server2019     6791  1.000        1.000  Windows NT kernel:6786; Windows NT kernel 5.x:5
+lab          server2022-a     windows/server2022     5424  0.998        1.000  Windows NT kernel:5411; unknown:10; Windows NT kernel 5.x:3
+lab          server2025-a     windows/server2025     3528  1.000        0.988  Windows NT kernel 5.x:3485; FreeBSD:43
+lab          ubuntu2604-a     linux/ubuntu26.04      6835  0.999        1.000  Linux 2.2.x-3.x:6826; unknown:9
+
+all: 172032 connections, named 0.9998, family right among named 0.9997

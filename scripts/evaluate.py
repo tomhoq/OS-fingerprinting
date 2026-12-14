@@ -4,7 +4,7 @@ Open-set evaluation (SPEC section 9).
 
 Design: clusters are built on an UNLABELED reference set only (e.g. a MAWI sample
 plus honeypot traffic); labels are attached afterwards. In each leave-one-host-out
-fold, the connections of the 11 training hosts are assigned to the existing
+fold, the connections of the training hosts are assigned to the existing
 clusters (nearest cluster member, within that member's core distance) and each cluster is named by the
 labeled connections it received; clusters that receive none stay unnamed. The
 held-out host is then assigned the same way: named cluster, mixed cluster,
@@ -17,7 +17,15 @@ matching, Gower + HDBSCAN and a supervised random forest (closed-set upper bound
                     data/test/honeypot/records/hp-20260928-23.jsonl \
         --out results/eval_monday
 
-Labels are "family/version" (e.g. windows/10); both levels are evaluated.
+Labels are "family/version" (e.g. windows/10); both levels are evaluated. Hosts whose version is
+unknown ("macos/unknown", "linux/unspecified") are scored and name clusters at family level only.
+
+--holdout host (default) holds out one host per fold; --holdout dataset holds out every host of
+the same dataset group (the two UNSW datasets are one group: same lab, same devices); --holdout family
+holds out every host of one OS family, so that family is unseen (the family-level novelty test); --holdout version
+holds out every host of one label (the version-level novelty test). --partition k2 clusters within family-key groups
+(option layout, TTL bucket, DF; read from the packet) and assigns only within a tuple's own group. --tiers
+keeps only those label tiers of a merged file (scripts/build_labeled.py); the main result uses A C.
 Outputs in --out:
   summary.txt          main tables at --main-scale
   metrics.json         all aggregated metrics, reference clustering statistics
@@ -25,8 +33,12 @@ Outputs in --out:
   hosts.csv            per held-out host metrics (incl. unique-fingerprint counts)
   confusion.csv        true vs predicted label at --main-scale (both levels)
   hints_<m>_<fs>.csv   flagged connections with their "closest known OS" hint and what differs (--main-scale)
-  clusters_<m>_<fs>.csv  reference clusters with their names when all 12 hosts label them
+  clusters_<m>_<fs>.csv  reference clusters with their names when all labeled hosts label them
+  assignments_<m>_<fs>.csv  per host and tuple: cluster, the family predicted in its own fold, connections
   run.json             provenance: arguments, model metadata, data files, library versions
+With --clusters-only (no --test): only the reference clusters, built without labels, in
+  clusters_summary.txt/.json and clusters_<m>_<fs>.csv (reference names only); same clusters as an
+  evaluation run with the same reference and settings (compare cluster_hash).
 
 Implementation choices (SPEC 9.4.1): each reference file contributes a uniform random
 sample of --reference-sample connections; each unique feature tuple is fed to HDBSCAN
@@ -35,6 +47,7 @@ min(count, --max-repeat) times, so that chatty tuples do not dominate the densit
 import argparse
 import csv
 import datetime
+import hashlib
 import json
 import os
 import platform
@@ -50,6 +63,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.neighbors import NearestNeighbors
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from extract_connections import RetransFilter  # noqa: E402
 from reference_labels import CITATIONS, FEATURE_DEPENDENT, SIGNATURE_LABELS, source_stats  # noqa: E402
 from train_encoder import (FEATURE_VERSION, MASK_CONFIGS, NUM_SPECS, TTL_BUCKETS, Encoder,  # noqa: E402
                            CAT_INDEX, augment, embed_records, featurize, load_jsonl, ttl_bucket)
@@ -58,6 +72,18 @@ NOVEL, MIXED, UNNAMED = "novel", "mixed", "unnamed"
 REF_FAMILIES = ("scanner",)               # family that only reference labels give (SPEC 9.4.2)
 LEVELS = ("family", "version")
 REF_PREFIX = "ref:"                       # reference hosts are kept apart from labeled hosts
+NO_VERSION = ("unknown", "unspecified")   # label versions that mean "family known, version not"
+VALIDATION_GROUP = "cic-ids2017"          # development / validation set (SPEC 9.3); scores reported apart
+TEST_ROW = "test (not CIC)"
+
+
+def has_version(label):
+    return "/" in label and label.split("/", 1)[1] not in NO_VERSION
+
+
+def dataset_group(ds):
+    """Holdout group of a dataset: the UNSW daily traces and UNSW-IoTraffic share devices."""
+    return "unsw" if (ds or "").startswith("unsw") else (ds or "single")
 
 # Gower baseline: hard features define blocks (exact match), soft features are compared
 # with Gower inside a block. Hard = what the augmentations never change (SPEC 8.2).
@@ -182,10 +208,10 @@ def sample_reference(paths, n, seed, labeled_hosts, min_dst=100):
     out, stats = [], []
     for fi, path in enumerate(paths):
         srcs = source_stats(path, min_dst)
-        res, total = [], 0
+        res, total, retrans = [], 0, RetransFilter()
         with open(path) as f:
             for line in f:
-                if not line.strip():
+                if not line.strip() or not retrans.keep(json.loads(line)):
                     continue
                 if len(res) < n:
                     res.append(line)
@@ -204,7 +230,7 @@ def sample_reference(paths, n, seed, labeled_hosts, min_dst=100):
             r["ref_src"] = f"{fi}:{r.get('host')}"
             r["host"] = REF_PREFIX + str(r.get("host"))
             lab_count[r["ref_label"]] += 1
-        stats.append({"path": path, "records": total, "sampled": len(kept),
+        stats.append({"path": path, "records": total, "dropped_retransmissions": retrans.dropped, "sampled": len(kept),
                       "dropped_labeled_hosts": len(recs) - len(kept),
                       "reference_labels_in_sample": {str(k): v for k, v in lab_count.items()}})
         out.extend(kept)
@@ -216,7 +242,7 @@ class Table:
 
     def __init__(self, recs, fs):
         a2, b = MASK_CONFIGS[fs]
-        index, self.reps, self.feats, rows = {}, [], [], Counter()
+        index, self.reps, self.feats, self.keys, rows = {}, [], [], [], Counter()
         self.ref_lab = defaultdict(Counter)                    # key -> reference label counts (None = no label)
         self.ref_srcs = defaultdict(lambda: defaultdict(set))  # key -> label -> sources (capped)
         self.ref_sig = defaultdict(lambda: [0, 0])             # key -> [signature-labeled conns, of which scan-like]
@@ -229,6 +255,7 @@ class Table:
                 ki = index[k] = len(self.reps)
                 self.reps.append(r)
                 self.feats.append(f)
+                self.keys.append(k)
             rows[(ki, r["host"])] += 1
             if "ref_label" in r:
                 lab = r["ref_label"]
@@ -449,10 +476,28 @@ def merge_close(space, points, lab, eps):
     return np.array([-1 if l < 0 else roots.setdefault(find(int(l)), len(roots)) for l in lab])
 
 
-def fit_clusters(space, keys, counts, args, rng):
-    """HDBSCAN (+ merge) -> key -> cluster, core distance of every member key, number of clusters."""
+def fit_clusters(space, keys, counts, args, rng, table=None):
+    """HDBSCAN (+ merge) -> key -> cluster, core distance of every member key, number of clusters.
+    With --partition k2 (and the table), HDBSCAN runs separately inside each family-key group (SPEC 9.4.5);
+    the groups come from the packet alone (k2_key), never from labels."""
+    if getattr(args, "partition", "none") == "k2" and table is not None:
+        groups = defaultdict(list)
+        for i, k in enumerate(keys):
+            groups[k2_key(table.reps[int(k)])].append(i)
+        key_cluster, core, n = {}, {}, 0
+        for gi, g in enumerate(sorted(groups, key=repr)):       # fixed order and one generator per group:
+            idx = np.array(groups[g])                           # a group's clusters do not depend on the others
+            kc, cr, ng = _fit_one(space, keys[idx], counts[idx], args, np.random.default_rng([args.seed, gi]), True)
+            key_cluster.update({k: c + n for k, c in kc.items()})
+            core.update(cr)
+            n += ng
+        return key_cluster, core, n
+    return _fit_one(space, keys, counts, args, rng, False)
+
+
+def _fit_one(space, keys, counts, args, rng, single):
     points = fit_points(keys, counts, args, rng)
-    lab = space.hdbscan(points)
+    lab = space.hdbscan(points, single=single) if single else space.hdbscan(points)
     if space.eps > 0 and len(lab) and lab.max() > 0:
         lab = merge_close(space, points, lab, space.eps)
     ids = {}
@@ -462,6 +507,65 @@ def fit_clusters(space, keys, counts, args, rng):
             key_cluster[int(p_)] = ids.setdefault(int(l), len(ids))
     core = space.core_distances(points) if key_cluster else {}
     return key_cluster, {k: core[k] for k in key_cluster}, len(ids)
+
+
+def k2_text(k):
+    o, b, df = k
+    return (",".join(o) or "none", f"<={TTL_BUCKETS[b]}" if b < len(TTL_BUCKETS) else "?", "DF" if df else "no DF")
+
+
+def k2_key(rec):
+    """Family key K2 (SPEC 9.4.4): option layout, initial TTL bucket, DF. Read from the packet, label-free."""
+    s = rec["syn"]
+    return (tuple(x for x in (s.get("options") or []) if x != "EOL"), ttl_bucket(s.get("ttl")), bool(s.get("df")))
+
+
+def assign_within(space, keys, key_cluster, core, scales, table, args):
+    """assign(), restricted to members of the key's own K2 group with --partition k2 (no group: novel)."""
+    if getattr(args, "partition", "none") != "k2":
+        return assign(space, keys, key_cluster, core, scales)
+    kg = defaultdict(list)
+    for k in keys:
+        kg[k2_key(table.reps[int(k)])].append(int(k))
+    mg = defaultdict(dict)
+    for k, c in key_cluster.items():
+        mg[k2_key(table.reps[k])][k] = c
+    out, detail = {s: {} for s in scales}, {}
+    for g, ks in kg.items():
+        if not mg.get(g):
+            for s in scales:
+                out[s].update({k: -1 for k in ks})
+            detail.update({k: (-1, float("inf"), float("inf"), -1) for k in ks})
+            continue
+        o, d = assign(space, np.array(ks, dtype=np.int64), mg[g], core, scales)
+        for s in scales:
+            out[s].update(o[s])
+        detail.update(d)
+    return out, detail
+
+
+def cluster_hash(table, key_cluster):
+    """Fingerprint of a clustering by its feature tuples (not key indices): equal hashes = same clusters."""
+    members = defaultdict(list)
+    for k, c in key_cluster.items():
+        members[c].append(repr(table.keys[k]))
+    return hashlib.sha256(repr(sorted(sorted(m) for m in members.values())).encode()).hexdigest()[:16]
+
+
+def build_reference(space, table, ref_keys, ref_counts, ref_kc, args, model, aug_p):
+    """Label-free reference clustering of one method: merge distance, HDBSCAN + merge, reference names.
+    Its own generator, so the clusters do not depend on anything run before them."""
+    if args.epsilon == "auto":
+        space.eps, _ = auto_epsilon(space, model, table, ref_keys, args, aug_p)
+    else:
+        space.eps = float(args.epsilon)
+    ref_cluster, core, n_clusters = fit_clusters(space, ref_keys, ref_counts, args, np.random.default_rng(args.seed), table)
+    members = defaultdict(list)
+    for k, c in ref_cluster.items():
+        members[c].append(k)
+    ref_info = reference_names({c: members.get(c, []) for c in range(n_clusters)}, table,
+                               args.purity, args.ref_min_sources, args.ref_min_labeled)
+    return ref_cluster, core, n_clusters, ref_info, sum(ref_kc[k] for k in ref_cluster)
 
 
 def assign(space, keys, key_cluster, core, scales):
@@ -518,7 +622,8 @@ def name_clusters(key_cluster, n_clusters, labeled_rows, purity):
         c = key_cluster.get(k, -1)
         if c >= 0:
             for lv in LEVELS:
-                comp[lv][c][level_label(label, lv)] += n
+                if lv == "family" or has_version(label):
+                    comp[lv][c][level_label(label, lv)] += n
     names = {lv: [name_from_counts(cnt, purity, lv) for cnt in comp[lv]] for lv in LEVELS}
     return names, comp
 
@@ -672,8 +777,9 @@ def apply_reference_names(names, ref_info):
 
 
 # ---------------------------------------------------------------- evaluation
-def evaluate_featureset(table, E, host_label, methods, args, out, model, aug_p):
-    """Reference clustering once, then leave-one-host-out naming and assignment for one feature set."""
+def evaluate_featureset(table, E, host_label, host_group, methods, args, out, model, aug_p):
+    """Reference clustering once, then leave-one-out naming and assignment for one feature set: each fold
+    holds out every host of one group (a host, or a dataset group with --holdout dataset)."""
     rng = np.random.default_rng(args.seed)
     fs = table.fs
     hosts = sorted(host_label)
@@ -690,7 +796,8 @@ def evaluate_featureset(table, E, host_label, methods, args, out, model, aug_p):
     lab_pos = {int(k): i for i, k in enumerate(lab_keys)}
     vc = defaultdict(Counter)
     for k, h, n in lrows:
-        vc[k][host_label[h]] += n
+        if has_version(host_label[h]):
+            vc[k][host_label[h]] += n
     tot_f, best_f = Counter(), Counter()
     for cnt in vc.values():
         for fam in {level_label(l, "family") for l in cnt}:
@@ -702,10 +809,12 @@ def evaluate_featureset(table, E, host_label, methods, args, out, model, aug_p):
           f"labeled: {sum(n for _, _, n in lrows)} connections, {len(lab_keys)} unique tuples", flush=True)
 
     def fold(h):
-        train = [(k, host_label[hh], n) for k, hh, n in lrows if hh != h]
+        g = host_group[h]
+        train = [(k, host_label[hh], n) for k, hh, n in lrows if host_group[hh] != g]
         test = [(k, n) for k, hh, n in lrows if hh == h]
         label = host_label[h]
-        train_labels = {lv: {level_label(host_label[x], lv) for x in hosts if x != h} for lv in LEVELS}
+        train_labels = {lv: {level_label(host_label[x], lv) for x in hosts if host_group[x] != g
+                             and (lv == "family" or has_version(host_label[x]))} for lv in LEVELS}
         seen = {lv: level_label(label, lv) in train_labels[lv] for lv in LEVELS}
         return train, test, label, seen, sum(n for _, n in test), len(test)
 
@@ -719,21 +828,13 @@ def evaluate_featureset(table, E, host_label, methods, args, out, model, aug_p):
     for m, space in spaces.items():
         if m == "gower":
             space.set_range(ref_keys)
-        if args.epsilon == "auto":
-            space.eps, _ = auto_epsilon(space, model, table, ref_keys, args, aug_p)
-        else:
-            space.eps = float(args.epsilon)
-        ref_cluster, core, n_clusters = fit_clusters(space, ref_keys, ref_counts, args, rng)
-        by_scale, _ = assign(space, lab_keys, ref_cluster, core, args.scales)
-        clustered = sum(ref_kc[k] for k in ref_cluster)
-        members = defaultdict(list)
-        for k, c in ref_cluster.items():
-            members[c].append(k)
-        ref_info = reference_names({c: members.get(c, []) for c in range(n_clusters)}, table,
-                                   args.purity, args.ref_min_sources, args.ref_min_labeled)
+        ref_cluster, core, n_clusters, ref_info, clustered = build_reference(space, table, ref_keys, ref_counts,
+                                                                             ref_kc, args, model, aug_p)
+        by_scale, _ = assign_within(space, lab_keys, ref_cluster, core, args.scales, table, args)
         print(f"  [{fs}] {m}: epsilon {space.eps:.4f}, {n_clusters} reference clusters, "
               f"{1 - clustered / ref_total:.1%} of reference connections are noise", flush=True)
         novel_pool = Counter()
+        assign_rows, vpred = [], {}
         for scale in args.scales:
             kcl = by_scale[scale]
             for h in hosts:
@@ -752,12 +853,18 @@ def evaluate_featureset(table, E, host_label, methods, args, out, model, aug_p):
                                              "differs_in": tuple_diff(table.reps[k], table.reps[near[k][2]]) if near[k] else "",
                                              "tuple": describe(table.reps[k])})
                 for lv in LEVELS:
+                    if lv == "version" and not has_version(label):
+                        continue
                     preds = [(names[lv][kcl[k]] if kcl[k] >= 0 else NOVEL, n) for k, n in test]
                     out["hosts"].append(host_record(m, fs, lv, scale, h, label, seen[lv], n_h, uniq_h, preds,
                                                     hint_rows if lv == "family" else None))
                     if scale == args.main_scale:
                         for p, n in preds:
                             out["confusion"][(m, fs, lv, level_label(label, lv), p)] += n
+                        if lv == "family":
+                            assign_rows += [(h, label, k, kcl[k], p, n) for (k, n), (p, _) in zip(test, preds)]
+                        else:
+                            vpred.update({(h, k): p for (k, _), (p, _) in zip(test, preds)})
                 if scale == args.main_scale:
                     for k, n in test:
                         if kcl[k] < 0:
@@ -769,13 +876,17 @@ def evaluate_featureset(table, E, host_label, methods, args, out, model, aug_p):
                 names = apply_reference_names(names, ref_info)
                 write_clusters(args, m, fs, table, ref_kc, ref_cluster, comp, names, core, n_clusters, ref_info,
                                lab_named, space.eps)
+                write_assignments(args, m, fs, table, [(h, lab, k, c, p, n, names["family"][c] if c >= 0 else NOVEL,
+                                                        vpred.get((h, k), ""), names["version"][c] if c >= 0 else NOVEL)
+                                                       for h, lab, k, c, p, n in assign_rows])
                 prov = Counter("lab" if c in lab_named else (ref_info[c]["provenance"] or UNNAMED)
                                for c in range(n_clusters))
                 agree = [i["behaviour_agreement"] for c, i in ref_info.items()
                          if c not in lab_named and i["provenance"] == "signature"
                          and i["behaviour_agreement"] is not None]
                 out["reference"][(m, fs)] = {
-                    "epsilon": space.eps, "clusters": n_clusters, "reference_connections": ref_total,
+                    "epsilon": space.eps, "clusters": n_clusters, "cluster_hash": cluster_hash(table, ref_cluster),
+                    "reference_connections": ref_total,
                     "reference_noise_share": 1 - clustered / ref_total if ref_total else None,
                     "labeled_connections_in_clusters": sum(n for k, _, n in lrows if kcl[k] >= 0),
                     "labeled_connections": sum(n for _, _, n in lrows),
@@ -796,14 +907,18 @@ def evaluate_featureset(table, E, host_label, methods, args, out, model, aug_p):
         ref_strings = set(by_string)
         ref_info_s = reference_names(by_string, table, args.purity, args.ref_min_sources, args.ref_min_labeled)
         s_of = {int(k): ja4t(table.reps[k]) for k in lab_keys}
+        exact_rows, exact_v = [], {}
         for h in hosts:
             train, test, label, seen, n_h, uniq_h = folds[h]
             comp = defaultdict(Counter)
             for k, lab, n in train:
                 if s_of[k] in ref_strings:
                     for lv in LEVELS:
-                        comp[(lv, s_of[k])][level_label(lab, lv)] += n
+                        if lv == "family" or has_version(lab):
+                            comp[(lv, s_of[k])][level_label(lab, lv)] += n
             for lv in LEVELS:
+                if lv == "version" and not has_version(label):
+                    continue
                 preds = []
                 for k, n in test:
                     s = s_of[k]
@@ -819,6 +934,12 @@ def evaluate_featureset(table, E, host_label, methods, args, out, model, aug_p):
                 out["hosts"].append(host_record("exact", fs, lv, None, h, label, seen[lv], n_h, uniq_h, preds))
                 for p, n in preds:
                     out["confusion"][("exact", fs, lv, level_label(label, lv), p)] += n
+                if lv == "family":
+                    exact_rows += [(h, label, k, s_of[k] if s_of[k] in ref_strings else -1, p, n, "", "", "")
+                                   for (k, n), (p, _) in zip(test, preds)]
+                else:
+                    exact_v.update({(h, k): p for (k, _), (p, _) in zip(test, preds)})
+        write_assignments(args, "exact", fs, table, [r[:7] + (exact_v.get((r[0], r[2]), ""), "") for r in exact_rows])
         out["reference"][("exact", fs)] = {"clusters": len(ref_strings), "reference_connections": ref_total,
                                           "clusters_by_provenance": dict(Counter(i["provenance"] or "unnamed/lab"
                                                                                  for i in ref_info_s.values()))}
@@ -829,13 +950,16 @@ def evaluate_featureset(table, E, host_label, methods, args, out, model, aug_p):
             train, test, label, seen, n_h, uniq_h = folds[h]
             host_tot = Counter()
             for _, hh, n in lrows:
-                if hh != h:
+                if host_group[hh] != host_group[h]:
                     host_tot[hh] += n
-            tr = [(k, hh, n) for k, hh, n in lrows if hh != h]
-            rk = np.array([k for k, _, _ in tr])
-            w = np.array([n / host_tot[hh] for _, hh, n in tr])
             tk = np.array([k for k, _ in test])
             for lv in LEVELS:
+                if lv == "version" and not has_version(label):
+                    continue
+                tr = [(k, hh, n) for k, hh, n in lrows if host_group[hh] != host_group[h]
+                      and (lv == "family" or has_version(host_label[hh]))]
+                rk = np.array([k for k, _, _ in tr])
+                w = np.array([n / host_tot[hh] for _, hh, n in tr])
                 y = [level_label(host_label[hh], lv) for _, hh, _ in tr]
                 rf = RandomForestClassifier(n_estimators=200, random_state=args.seed, n_jobs=-1)
                 rf.fit(X[rk], y, sample_weight=w)
@@ -891,6 +1015,85 @@ def write_clusters(args, m, fs, table, ref_kc, ref_cluster, comp, names, core, n
                                     for k in sorted(ks, key=lambda k: -ref_kc[k])[:3])])
 
 
+def clusters_only(args, model, meta, fsets, ref, ref_stats):
+    """Build and describe the reference clusters without any labels (--clusters-only)."""
+    os.makedirs(args.out, exist_ok=True)
+    summary, lines = {}, []
+    for fs in fsets:
+        table = Table(ref, fs)
+        a2, b = MASK_CONFIGS[fs]
+        E = embed_records(model, table.reps, a2, b)
+        ref_kc = Counter()
+        for k, n in zip(table.row_key, table.row_count):
+            ref_kc[int(k)] += int(n)
+        ref_keys = np.array(sorted(ref_kc), dtype=np.int64)
+        ref_counts = np.array([ref_kc[k] for k in ref_keys], dtype=np.int64)
+        total = int(ref_counts.sum())
+        lines.append(f"\n[{fs}] {total} reference connections, {len(ref_keys)} unique tuples, "
+                     f"{len({ja4t(table.reps[k]) for k in ref_keys})} distinct JA4T strings")
+        for m in (x for x in args.methods if x in ("encoder", "gower")):
+            space = EncoderSpace(E, args) if m == "encoder" else GowerSpace(table, args)
+            if m == "gower":
+                space.set_range(ref_keys)
+            ref_cluster, core, n_clusters, ref_info, clustered = build_reference(space, table, ref_keys, ref_counts,
+                                                                                 ref_kc, args, model, meta["augment"])
+            names = apply_reference_names({lv: [UNNAMED] * n_clusters for lv in LEVELS}, ref_info)
+            write_clusters(args, m, fs, table, ref_kc, ref_cluster, {"version": defaultdict(Counter)}, names, core,
+                           n_clusters, ref_info, set(), space.eps)
+            size, ja = Counter(), defaultdict(Counter)
+            for k, c in ref_cluster.items():
+                size[c] += ref_kc[k]
+                ja[c][ja4t(table.reps[k])] += ref_kc[k]
+            sizes = sorted(size.values(), reverse=True)
+            named = [c for c in range(n_clusters) if ref_info[c]["name"]]
+            scan_like = [c for c in range(n_clusters)
+                         if not ref_info[c]["name"] and (ref_info[c]["scan_share"] or 0) >= 0.5]
+            s = {"epsilon": space.eps, "clusters": n_clusters, "cluster_hash": cluster_hash(table, ref_cluster),
+                 "reference_connections": total, "noise_share": 1 - clustered / total,
+                 "largest_cluster_share": sizes[0] / total if sizes else 0.0,
+                 "median_cluster_connections": float(np.median(sizes)) if sizes else 0.0,
+                 "clusters_over_1pct": sum(1 for x in sizes if x >= 0.01 * total),
+                 "clusters_under_100_connections": sum(1 for x in sizes if x < 100),
+                 "reference_named_clusters": len(named),
+                 "reference_named_share": sum(size[c] for c in named) / total,
+                 "reference_names": dict(Counter(ref_info[c]["name"] for c in named)),
+                 "scan_like_unnamed_clusters": len(scan_like),
+                 "scan_like_unnamed_share": sum(size[c] for c in scan_like) / total}
+            summary[f"{m}/{fs}"] = s
+            head = [f"  {m}: epsilon {s['epsilon']:.4f}, {n_clusters} clusters (hash {s['cluster_hash']}), "
+                    f"noise {s['noise_share']:.1%}, largest {s['largest_cluster_share']:.1%}, "
+                    f"median {s['median_cluster_connections']:.0f} connections, "
+                    f"{s['clusters_over_1pct']} clusters >= 1%, {s['clusters_under_100_connections']} under 100",
+                    f"    reference names: {len(named)} clusters, {s['reference_named_share']:.1%} of connections "
+                    f"{s['reference_names']}; scan-like unnamed: {len(scan_like)} clusters, "
+                    f"{s['scan_like_unnamed_share']:.1%}"]
+            print(f"[{fs}]\n" + "\n".join(head), flush=True)
+            lines += head + [f"    #{c:<4} {n / total:6.1%}  {ref_info[c]['name'] or '':<16} "
+                             f"scan {ref_info[c]['scan_share'] or 0:4.0%}  "
+                             f"{'; '.join(j for j, _ in ja[c].most_common(2))}" for c, n in size.most_common(10)]
+    text = "Reference clusters, no labels used\n" + "\n".join(
+        f"  {st['path']}: {st['sampled']} of {st['records']} connections sampled "
+        f"({st['dropped_retransmissions']} late SYN retransmissions dropped)" for st in ref_stats) + "\n".join(lines)
+    with open(os.path.join(args.out, "clusters_summary.txt"), "w", encoding="utf-8") as f:
+        f.write(text + "\n")
+    with open(os.path.join(args.out, "clusters_summary.json"), "w") as f:
+        json.dump({"args": vars(args), "model_meta": meta, "reference": ref_stats, "clusters": summary}, f, indent=1)
+    print("\n" + text)
+
+
+def write_assignments(args, m, fs, table, rows):
+    """Where each labeled host's connections go (main scale): one row per (host, tuple). prediction = the
+    family named in that host's own fold; cluster_name = the name when all labeled hosts name the clusters."""
+    path = os.path.join(args.out, f"assignments_{m}_{fs.replace('+', '_')}.csv")
+    with open(path, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["host", "label", "key", "cluster", "prediction", "cluster_name", "connections", "ja4t", "tuple",
+                    "version_prediction", "cluster_version_name", "k2"])
+        for h, label, k, c, p, n, cname, vp, vname in rows:
+            w.writerow([h, label, k, c, p, cname, n, ja4t(table.reps[k]), describe(table.reps[k]), vp, vname,
+                        " / ".join(k2_text(k2_key(table.reps[k])))])
+
+
 def load_model(path, test_path):
     with open(os.path.join(path, "meta.json")) as f:
         meta = json.load(f)
@@ -899,7 +1102,7 @@ def load_model(path, test_path):
     train = os.path.normpath(meta["args"].get("train") or "").replace("\\", "/")
     if any(part in train.split("/") for part in ("test", "validation")):
         sys.exit(f"model was trained on evaluation data ({train}); refusing (SPEC 5)")
-    if os.path.exists(train) and os.path.samefile(train, test_path):
+    if test_path and os.path.exists(train) and os.path.samefile(train, test_path):
         sys.exit("model was trained on the test file; refusing (SPEC 5)")
     trained = meta.get("features") or meta["args"].get("features") or "masked"
     allowed = list(MASK_CONFIGS) if trained == "masked" else [trained]
@@ -962,13 +1165,14 @@ def write_outputs(out, args, meta, n_recs, host_label, fsets, ref_stats):
                    "versions": {"python": platform.python_version(), "numpy": np.__version__,
                                 "torch": torch.__version__, "sklearn": sklearn.__version__}}, f, indent=1)
 
-    lines = [f"Leave-one-host-out on {args.test}: {n_recs} labeled connections, {len(host_label)} hosts",
+    lines = [f"Leave-one-{args.holdout}-out on {args.test}: {n_recs} labeled connections, {len(host_label)} hosts"
+             + (f", tiers {' '.join(args.tiers)}" if args.tiers else ""),
              "Reference (unlabeled, clustered first): " +
              ", ".join(f"{os.path.basename(s['path'])} {s['sampled']}/{s['records']}" for s in ref_stats),
              f"HDBSCAN min_cluster_size={args.min_cluster_size} min_samples={args.min_samples} "
              f"epsilon={args.epsilon} (p{args.epsilon_pct} of augmentation distances if auto), purity {args.purity}",
              f"assignment: nearest cluster member within max(core distance, epsilon) x {args.main_scale}", "",
-             "== reference clusters (names when all 12 hosts attach labels)",
+             "== reference clusters (names when all labeled hosts attach labels)",
              f"{'method':<8} {'features':<9} {'clusters':>8} {'noise':>6} {'named':>6} {'mixed':>6} {'unnamed':>8}"
              f"  labeled conns in clusters"]
     for (m, fs), v in out["reference"].items():
@@ -979,7 +1183,7 @@ def write_outputs(out, args, meta, n_recs, host_label, fsets, ref_stats):
                      f"{v['family_mixed']:>6} {v['family_unnamed']:>8}  "
                      f"{v['labeled_connections_in_clusters']}/{v['labeled_connections']}")
     lines.append("")
-    lines.append("== cluster names by provenance (all 12 hosts attach labels; reference labels fill the rest, SPEC 9.4.2)")
+    lines.append("== cluster names by provenance (all labeled hosts attach labels; reference labels fill the rest, SPEC 9.4.2)")
     lines.append(f"{'method':<8} {'features':<9} {'lab':>5} {'signature':>9} {'unnamed':>8} {'scan-like':>9} "
                  f"{'conflicts':>9}  signature clusters whose sources also scan (independent check)")
     for (m, fs), v in out["reference"].items():
@@ -1021,6 +1225,26 @@ def write_outputs(out, args, meta, n_recs, host_label, fsets, ref_stats):
             lines.append("set = mean number of versions in the predicted name (1 = a single version); "
                          "machines = held-out machines whose most frequent outcome is right (unseen OS: novel or unnamed)")
         lines.append("")
+    for col in ("dataset", "tier"):
+        lines.append(f"== by {col}, family level (encoder and gower at scale {args.main_scale})")
+        lines.append(f"{col:<14} {'method':<8} {'features':<9} {'cov/c':>6} {'acc/c':>6} {'cov/h':>6} {'acc/h':>6} "
+                     f"{'nov/c':>6} {'machines':>8}  hosts seen/unseen")
+        vals = sorted({r[col] for r in out["hosts"]})
+        if col == "dataset" and VALIDATION_GROUP in vals and len(vals) > 1:
+            vals.append(TEST_ROW)                              # headline: CIC Monday was the validation set
+        for val in vals:
+            for m in ("exact", "gower", "encoder", "rf"):
+                for fs in fsets:
+                    rs = [r for r in groups.get((m, fs, "family", None if m in ("exact", "rf") else args.main_scale), [])
+                          if (r[col] != VALIDATION_GROUP if val == TEST_ROW else r[col] == val)]
+                    if not rs:
+                        continue
+                    a = aggregate(rs)
+                    c, h = a["conn"], a["host"]
+                    lines.append(f"{val:<14} {m:<8} {fs:<9} {fmt(c['coverage'])} {fmt(c['accuracy'])} {fmt(h['coverage'])} "
+                                 f"{fmt(h['accuracy'])} {fmt(c['novelty'])} {a['machines_correct']:>4}/{a['machines']:<3}  "
+                                 f"{a['hosts_seen']}/{a['hosts_unseen']}")
+        lines.append("")
     lines.append(f"== hints for flagged connections (family level, scale {args.main_scale}, max distance {args.hint_max})")
     lines.append(f"{'method':<8} {'features':<9} {'hinted':>7} {'right':>6} {'unseen hinted':>14}  "
                  "(seen-OS hosts: share of flagged connections with a hint, share of hints naming the true family)")
@@ -1042,9 +1266,9 @@ def write_outputs(out, args, meta, n_recs, host_label, fsets, ref_stats):
     lines.append("")
     fs_last = fsets[-1]
     lines.append(f"== per host, encoder {fs_last}, family level, scale {args.main_scale}")
-    lines.append(f"{'host':<15} {'label':<16} {'conns':>8} {'tuples':>6} {'seen':>5} {'cov':>6} {'acc':>6} {'unnamed':>7}")
+    lines.append(f"{'host':<28} {'label':<20} {'conns':>8} {'tuples':>6} {'seen':>5} {'cov':>6} {'acc':>6} {'unnamed':>7}")
     for r in groups.get(("encoder", fs_last, "family", args.main_scale), []):
-        lines.append(f"{r['host']:<15} {host_label[r['host']]:<16} {r['n']:>8} {r['unique_tuples']:>6} "
+        lines.append(f"{r['host']:<28} {host_label[r['host']]:<20} {r['n']:>8} {r['unique_tuples']:>6} "
                      f"{str(r['seen']):>5} {fmt(r['assigned'] / r['n'])} "
                      f"{fmt(r['correct'] / r['assigned'] if r['assigned'] else None)} {fmt(r['unnamed'] / r['n'], 7)}")
     text = "\n".join(lines)
@@ -1056,10 +1280,10 @@ def write_outputs(out, args, meta, n_recs, host_label, fsets, ref_stats):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", required=True, help="model directory from train_encoder.py")
-    ap.add_argument("--test", required=True, help="labeled connections JSONL (label = family/version)")
+    ap.add_argument("--test", help="labeled connections JSONL (label = family/version)")
     ap.add_argument("--reference", nargs="+", required=True,
                     help="unlabeled connections JSONL to build the clusters from (labels are ignored)")
-    ap.add_argument("--reference-sample", type=int, default=100000, help="connections sampled per reference file")
+    ap.add_argument("--reference-sample", type=int, default=300000, help="connections sampled per reference file")
     ap.add_argument("--out", required=True)
     ap.add_argument("--features", nargs="+", choices=list(MASK_CONFIGS),
                     help="feature sets to evaluate (default: all the model supports)")
@@ -1084,10 +1308,21 @@ def main():
                     help="multipliers of the assignment threshold, for accuracy-coverage curves")
     ap.add_argument("--main-scale", type=float, default=1.0)
     ap.add_argument("--max-repeat", type=int, default=25, help="copies of one tuple fed to HDBSCAN")
-    ap.add_argument("--max-fit", type=int, default=60000, help="max points per HDBSCAN fit")
+    ap.add_argument("--max-fit", type=int, default=100000, help="max points per HDBSCAN fit")
     ap.add_argument("--max-block", type=int, default=4000, help="max points per Gower block (memory)")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--holdout", choices=["host", "dataset", "family", "version"], default="host",
+                    help="what one fold holds out: a host, all hosts of its dataset group, of its OS family, or of its "
+                         "label (version)")
+    ap.add_argument("--partition", choices=["none", "k2"], default="none",
+                    help="k2: cluster the reference separately inside each family-key group (options, TTL bucket, DF) "
+                         "and assign only within a key's own group (SPEC 9.4.5)")
+    ap.add_argument("--tiers", nargs="+", help="keep only these label tiers (records with a 'tier' field), e.g. A C")
+    ap.add_argument("--clusters-only", action="store_true",
+                    help="build and describe the reference clusters (encoder, gower) without labels, then stop")
     args = ap.parse_args()
+    if not args.test and not args.clusters_only:
+        ap.error("--test is required unless --clusters-only")
     if args.main_scale not in args.scales:
         args.scales.append(args.main_scale)
 
@@ -1097,14 +1332,28 @@ def main():
     if bad:
         sys.exit(f"model was trained for {allowed}, cannot evaluate {bad} (SPEC 8.3)")
     for p in args.reference:
-        if os.path.samefile(p, args.test):
+        if args.test and os.path.samefile(p, args.test):
             sys.exit("the reference set must not be the labeled test file")
+    if args.clusters_only:
+        ref, ref_stats = sample_reference(args.reference, args.reference_sample, args.seed, set(), args.ref_min_dst)
+        clusters_only(args, model, meta, fsets, ref, ref_stats)
+        return
 
-    recs = [r for r in load_jsonl(args.test) if r.get("label") and r.get("host")]
-    host_label = {}
+    retrans = RetransFilter()
+    recs = [r for r in load_jsonl(args.test) if r.get("label") and r.get("host") and retrans.keep(r)
+            and (not args.tiers or r.get("tier", "A") in args.tiers)]
+    host_label, host_meta = {}, {}
     for r in recs:
         if host_label.setdefault(r["host"], r["label"]) != r["label"]:
             sys.exit(f"host {r['host']} has two labels")
+        meta_h = {"dataset": dataset_group(r.get("dataset")), "tier": r.get("tier", "A")}
+        if host_meta.setdefault(r["host"], meta_h) != meta_h:
+            sys.exit(f"host {r['host']} is in two dataset groups or tiers: {host_meta[r['host']]} and {meta_h}")
+    host_group = {h: {"host": h, "dataset": m["dataset"], "family": level_label(host_label[h], "family"),
+                      "version": host_label[h]}[args.holdout]
+                  for h, m in host_meta.items()}
+    if retrans.dropped:
+        print(f"dropped {retrans.dropped} late SYN retransmissions from the test file")
     ref, ref_stats = sample_reference(args.reference, args.reference_sample, args.seed, set(host_label),
                                       args.ref_min_dst)
     if not ref:
@@ -1114,10 +1363,14 @@ def main():
 
     out = {"hosts": [], "confusion": Counter(), "novel": {}, "reference": {}, "ceiling": {}, "hints": []}
     for fs in fsets:
-        table = Table(recs + ref, fs)
+        table = Table(ref + recs, fs)        # reference first: its key indices, so its clusters, ignore the labeled data
         a2, b = MASK_CONFIGS[fs]
-        E = embed_records(model, table.reps, a2, b)
-        evaluate_featureset(table, E, host_label, args.methods, args, out, model, meta["augment"])
+        n_ref = int(table.row_key[np.char.startswith(table.row_host.astype(str), REF_PREFIX)].max()) + 1
+        E = np.concatenate([embed_records(model, table.reps[:n_ref], a2, b),    # same batches as --clusters-only:
+                            embed_records(model, table.reps[n_ref:], a2, b)])   # identical floats, identical clusters
+        evaluate_featureset(table, E, host_label, host_group, args.methods, args, out, model, meta["augment"])
+    for r in out["hosts"]:
+        r.update(host_meta[r["host"]])
     write_outputs(out, args, meta, len(recs), host_label, fsets, ref_stats)
 
 

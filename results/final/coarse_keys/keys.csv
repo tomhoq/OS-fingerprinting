@@ -1,0 +1,14 @@
+family,options,ttl,df,labeled_connections,hosts,datasets,release_years,reference_connections,versions
+linux,"M,S,T,N,W",<=64,DF,129427,17,cic-ids2017+lab+unsw,2012-2026,25183,unspecified:52823; ubuntu16:20338; android:18187; ubuntu14:13304; ubuntu12:9559; ubuntu26.04:6818; debian12:6056; fedora44:2342
+linux,"M,N,N,S,N,W",<=64,DF,141,1,iot-23,,507,unspecified:141
+linux,"M,S,T,N,W,TFO,N,N",<=64,DF,25,2,lab,2026-2026,2,ubuntu26.04:17; fedora44:8
+linux,OTHER,<=64,DF,3,1,unsw,,1,unspecified:3
+linux,"M,S,T,N,W",<=64,no DF,1,1,unsw,,10414,android:1
+linux,none,<=64,DF,1,1,unsw,,169,unspecified:1
+linux,"M,S,T,N,W,OTHER",<=64,DF,1,1,lab,2026-2026,0,fedora44:1
+macos,"M,N,W,N,N,T,S",<=64,DF,45592,6,cic-ids2017+lab+unsw,2024-2025,10813,unknown:31797; macos15:5217; unspecified:4398; macos26:4142; ios:38
+macos,"M,N,W,N,N,T,S",<=64,no DF,58,1,unsw,,1342,unspecified:58
+macos,"M,N,W,N,N,T,S,TFO",<=64,DF,39,4,lab+unsw,2024-2025,0,unspecified:34; macos15:2; macos26:2; ios:1
+windows,"M,N,W,N,N,S",<=128,DF,72376,8,cic-ids2017+lab,2007-2024,22462,8.1:20524; 10:17495; 7:9994; vista:8671; server2019:6790; server2022:5414; server2025:3488
+windows,"M,N,W,S,T",<=128,DF,51,3,lab,2018-2024,136,server2025:40; server2022:10; server2019:1
+windows,"M,N,N,S",<=128,DF,2,1,cic-ids2017,2007-2007,15726,vista:2

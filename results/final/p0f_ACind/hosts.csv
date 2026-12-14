@@ -1,0 +1,40 @@
+host,label,dataset,tier,n,named,family_correct,version_scored,version_correct,p0f_labels
+unsw-android-phone-1,linux/android,unsw,C,327,327,327,False,,Linux 2.2.x-3.x:327
+unsw-android-phone-2,linux/android,unsw,C,1991,1991,1991,False,,Linux 2.2.x-3.x:1991
+unsw-galaxy-tab,linux/android,unsw,C,15870,15869,15869,False,,Linux 2.2.x-3.x:15869; unknown:1
+debian12-a,linux/debian12,lab,A,6056,6056,6056,False,,Linux 2.2.x-3.x:6056
+fedora44-a,linux/fedora44,lab,A,2351,2343,2343,False,,Linux 2.2.x-3.x:2343; unknown:8
+iot23-192.168.2.3,linux/fire-os,iot-23,C-indirect,345,345,345,False,,Linux 2.2.x-3.x:345
+unsw-amazon-echo,linux/fire-os,unsw,C-indirect,95132,95132,95132,False,,Linux 2.2.x-3.x:95132
+192.168.10.51,linux/ubuntu12,cic-ids2017,A,9559,9559,9559,True,0,Linux 3.11 and newer:9559
+192.168.10.17,linux/ubuntu14,cic-ids2017,A,7726,7726,7726,True,7726,Linux 3.11 and newer:7726
+192.168.10.19,linux/ubuntu14,cic-ids2017,A,5578,5578,5578,True,5578,Linux 3.11 and newer:5578
+192.168.10.12,linux/ubuntu16,cic-ids2017,A,11255,11255,11255,True,11255,Linux 3.11 and newer:11255
+192.168.10.16,linux/ubuntu16,cic-ids2017,A,8821,8821,8821,True,8821,Linux 3.11 and newer:8821
+192.168.10.50,linux/ubuntu16,cic-ids2017,A,262,262,262,True,262,Linux 3.11 and newer:262
+ubuntu2604-a,linux/ubuntu26.04,lab,A,6835,6818,6818,False,,Linux 2.2.x-3.x:6818; unknown:17
+iot23-192.168.1.132,linux/unspecified,iot-23,C,141,141,141,False,,Linux 2.2.x-3.x (no timestamps):141
+unsw-belkin-camera,linux/unspecified,unsw,C-indirect,20657,20657,20657,False,,Linux 2.4.x:20657
+unsw-dropcam,linux/unspecified,unsw,C,251,247,247,False,,Linux 3.x:247; unknown:4
+unsw-nest-dropcam,linux/unspecified,unsw,C,29,29,29,False,,Linux 3.x:29
+unsw-netatmo-welcome,linux/unspecified,unsw,C-indirect,50130,50130,50130,False,,Linux 3.1-3.10:50130
+unsw-philips-hue,linux/unspecified,unsw,C,16970,16970,16970,False,,Linux 2.2.x-3.x:16970
+unsw-tplink-camera,linux/unspecified,unsw,C-indirect,4226,4226,4226,False,,Linux 2.2.x-3.x (no timestamps):4226
+unsw-tplink-plug,linux/unspecified,unsw,C-indirect,544,544,544,False,,Linux 2.4.x:544
+unsw-wemo-motion,linux/unspecified,unsw,C-indirect,366468,366468,366468,False,,Linux 2.4.x:366468
+unsw-wemo-switch,linux/unspecified,unsw,C,29991,29991,29991,False,,Linux 2.4.x:29857; Linux 2.2.x-3.x:134
+unsw-withings-baby-monitor,linux/unspecified,unsw,C,5586,5586,5586,False,,Linux 2.4.x:5586
+unsw-iphone,macos/ios,unsw,C,39,39,39,False,,Mac OS X:39
+macos15-a,macos/macos15,lab,A,5219,5216,5216,False,,Mac OS X:5216; unknown:3
+macos26-a,macos/macos26,lab,A,4144,4143,4143,False,,Mac OS X:4143; unknown:1
+192.168.10.25,macos/unknown,cic-ids2017,A,31797,31797,31797,False,,Mac OS X 10.x:31797
+unsw-macbook,macos/unspecified,unsw,C,4308,4229,4229,False,,Mac OS X:4173; unknown:79; Mac OS X 10.x:56
+unsw-macbook-or-iphone,macos/unspecified,unsw,C,182,182,182,False,,Mac OS X:182
+192.168.10.14,windows/10,cic-ids2017,A,10541,10541,10541,True,0,Windows 7 or 8:10526; Windows NT kernel 5.x:15
+192.168.10.15,windows/10,cic-ids2017,A,6954,6954,6954,True,0,Windows 7 or 8:6949; Windows NT kernel 5.x:5
+192.168.10.9,windows/7,cic-ids2017,A,9994,9994,9994,True,9994,Windows 7 or 8:9994
+192.168.10.5,windows/8.1,cic-ids2017,A,20524,20524,20524,True,20429,Windows 7 or 8:20429; Windows NT kernel 5.x:95
+server2019-a,windows/server2019,lab,A,6791,6790,6790,False,,Windows NT kernel:6783; Windows NT kernel 5.x:7; unknown:1
+server2022-a,windows/server2022,lab,A,5424,5414,5414,False,,Windows NT kernel:5411; unknown:10; Windows NT kernel 5.x:3
+server2025-a,windows/server2025,lab,A,3528,3528,3488,False,,Windows NT kernel 5.x:3488; FreeBSD:40
+192.168.10.8,windows/vista,cic-ids2017,A,8673,8673,8673,True,0,Windows 7 or 8:8673

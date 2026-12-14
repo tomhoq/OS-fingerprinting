@@ -1,0 +1,5 @@
+method,features,host,label,key,connections,verdict,hint,distance,differs_in,tuple
+encoder,A1,192.168.10.25,macos/unknown,4,29995,unnamed,windows,0.43610220775878655,"options MSS,NOP,WS,NOP,NOP,TS,SOK vs MSS,NOP,WS,NOP,NOP,SOK; MSS 1460 vs 1350; scale 1 vs 8; TTL range <=64 vs <=128; handshake ACK vs None",65535_2-1-3-1-1-8-4_1460_01 | ttl<=64 | DF | ipid | hs=ACK | ackwin=66608 | ipid+5139
+encoder,A1,192.168.10.25,macos/unknown,2,1806,unnamed,windows,0.5051063890064225,"options MSS,NOP,WS,NOP,NOP,TS,SOK vs MSS,NOP,WS,NOP,NOP,SOK; scale 3 vs 8; TTL range <=64 vs <=128; ACK window 524280 vs 262144",65535_2-1-3-1-1-8-4_1460_03 | ttl<=64 | DF | ipid | hs=ACK | ackwin=524280 | ipid+55045
+encoder,A1,192.168.10.25,macos/unknown,7,21,unnamed,windows,0.4322504985671086,"options MSS,SOK vs MSS,NOP,WS,NOP,NOP,SOK; MSS 1460 vs 1350; scale None vs 8; TTL range <=64 vs <=128",65535_2-4_1460_00 | ttl<=64 | DF | ipid | no handshake
+encoder,A1,192.168.10.8,windows/vista,6,8722,unnamed,windows,0.3307901842524186,MSS 1460 vs 1464; scale 2 vs 8; handshake NONE vs None,8192_2-1-3-1-1-4_1460_02 | ttl<=128 | DF | ipid | hs=NONE

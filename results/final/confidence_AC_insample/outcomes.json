@@ -1,0 +1,475 @@
+{
+ "rows": [
+  {
+   "scenarios": "path",
+   "confidence": "none",
+   "via": "-",
+   "family": "-",
+   "version": "-",
+   "connections": 18481
+  },
+  {
+   "scenarios": "path",
+   "confidence": "strong",
+   "via": "anchor",
+   "family": "right",
+   "version": "-",
+   "connections": 3554
+  },
+  {
+   "scenarios": "path",
+   "confidence": "strong",
+   "via": "anchor",
+   "family": "right",
+   "version": "exact",
+   "connections": 29482
+  },
+  {
+   "scenarios": "path",
+   "confidence": "strong",
+   "via": "anchor",
+   "family": "right",
+   "version": "in set",
+   "connections": 554
+  },
+  {
+   "scenarios": "path",
+   "confidence": "strong",
+   "via": "anchor",
+   "family": "right",
+   "version": "wrong",
+   "connections": 8
+  },
+  {
+   "scenarios": "path",
+   "confidence": "strong",
+   "via": "cluster",
+   "family": "right",
+   "version": "-",
+   "connections": 82775
+  },
+  {
+   "scenarios": "path",
+   "confidence": "strong",
+   "via": "cluster",
+   "family": "right",
+   "version": "exact",
+   "connections": 98962
+  },
+  {
+   "scenarios": "path",
+   "confidence": "strong",
+   "via": "cluster",
+   "family": "right",
+   "version": "in set",
+   "connections": 227156
+  },
+  {
+   "scenarios": "path",
+   "confidence": "strong",
+   "via": "cluster",
+   "family": "right",
+   "version": "wrong",
+   "connections": 3051
+  },
+  {
+   "scenarios": "path",
+   "confidence": "weak",
+   "via": "anchor",
+   "family": "right",
+   "version": "-",
+   "connections": 5299
+  },
+  {
+   "scenarios": "path",
+   "confidence": "weak",
+   "via": "anchor",
+   "family": "right",
+   "version": "exact",
+   "connections": 51183
+  },
+  {
+   "scenarios": "path",
+   "confidence": "weak",
+   "via": "anchor",
+   "family": "right",
+   "version": "in set",
+   "connections": 838
+  },
+  {
+   "scenarios": "path",
+   "confidence": "weak",
+   "via": "anchor",
+   "family": "right",
+   "version": "wrong",
+   "connections": 2022
+  },
+  {
+   "scenarios": "path",
+   "confidence": "weak",
+   "via": "cluster",
+   "family": "right",
+   "version": "-",
+   "connections": 116092
+  },
+  {
+   "scenarios": "path",
+   "confidence": "weak",
+   "via": "cluster",
+   "family": "right",
+   "version": "exact",
+   "connections": 95882
+  },
+  {
+   "scenarios": "path",
+   "confidence": "weak",
+   "via": "cluster",
+   "family": "right",
+   "version": "in set",
+   "connections": 287202
+  },
+  {
+   "scenarios": "path",
+   "confidence": "weak",
+   "via": "cluster",
+   "family": "right",
+   "version": "wrong",
+   "connections": 1749
+  },
+  {
+   "scenarios": "real",
+   "confidence": "strong",
+   "via": "anchor",
+   "family": "right",
+   "version": "-",
+   "connections": 1054
+  },
+  {
+   "scenarios": "real",
+   "confidence": "strong",
+   "via": "anchor",
+   "family": "right",
+   "version": "exact",
+   "connections": 10699
+  },
+  {
+   "scenarios": "real",
+   "confidence": "strong",
+   "via": "anchor",
+   "family": "right",
+   "version": "in set",
+   "connections": 249
+  },
+  {
+   "scenarios": "real",
+   "confidence": "strong",
+   "via": "anchor",
+   "family": "right",
+   "version": "wrong",
+   "connections": 1
+  },
+  {
+   "scenarios": "real",
+   "confidence": "strong",
+   "via": "cluster",
+   "family": "right",
+   "version": "-",
+   "connections": 88201
+  },
+  {
+   "scenarios": "real",
+   "confidence": "strong",
+   "via": "cluster",
+   "family": "right",
+   "version": "exact",
+   "connections": 36538
+  },
+  {
+   "scenarios": "real",
+   "confidence": "strong",
+   "via": "cluster",
+   "family": "right",
+   "version": "in set",
+   "connections": 110178
+  },
+  {
+   "scenarios": "real",
+   "confidence": "strong",
+   "via": "cluster",
+   "family": "right",
+   "version": "wrong",
+   "connections": 797
+  }
+ ],
+ "per_host": [
+  {
+   "host": "192.168.10.12",
+   "label": "linux/ubuntu16",
+   "real|strong|right": 11255,
+   "path|strong|right": 19703,
+   "path|weak|right": 18294,
+   "path|none|-": 2003
+  },
+  {
+   "host": "192.168.10.14",
+   "label": "windows/10",
+   "real|strong|right": 10541,
+   "path|strong|right": 17871,
+   "path|weak|right": 22129
+  },
+  {
+   "host": "192.168.10.15",
+   "label": "windows/10",
+   "real|strong|right": 6954,
+   "path|strong|right": 18076,
+   "path|weak|right": 21924
+  },
+  {
+   "host": "192.168.10.16",
+   "label": "linux/ubuntu16",
+   "real|strong|right": 8821,
+   "path|strong|right": 19575,
+   "path|weak|right": 18421,
+   "path|none|-": 2004
+  },
+  {
+   "host": "192.168.10.17",
+   "label": "linux/ubuntu14",
+   "real|strong|right": 7726,
+   "path|strong|right": 19524,
+   "path|weak|right": 18483,
+   "path|none|-": 1993
+  },
+  {
+   "host": "192.168.10.19",
+   "label": "linux/ubuntu14",
+   "real|strong|right": 5578,
+   "path|strong|right": 19775,
+   "path|weak|right": 18234,
+   "path|none|-": 1991
+  },
+  {
+   "host": "192.168.10.25",
+   "label": "macos/unknown",
+   "real|strong|right": 31797,
+   "path|strong|right": 16236,
+   "path|weak|right": 23764
+  },
+  {
+   "host": "192.168.10.5",
+   "label": "windows/8.1",
+   "real|strong|right": 20524,
+   "path|strong|right": 17020,
+   "path|weak|right": 22980
+  },
+  {
+   "host": "192.168.10.50",
+   "label": "linux/ubuntu16",
+   "real|strong|right": 262,
+   "path|strong|right": 2606,
+   "path|weak|right": 2372,
+   "path|none|-": 262
+  },
+  {
+   "host": "192.168.10.51",
+   "label": "linux/ubuntu12",
+   "real|strong|right": 9559,
+   "path|strong|right": 19641,
+   "path|weak|right": 18382,
+   "path|none|-": 1977
+  },
+  {
+   "host": "192.168.10.8",
+   "label": "windows/vista",
+   "real|strong|right": 8673,
+   "path|strong|right": 16086,
+   "path|weak|right": 23914
+  },
+  {
+   "host": "192.168.10.9",
+   "label": "windows/7",
+   "real|strong|right": 9994,
+   "path|strong|right": 17667,
+   "path|weak|right": 22333
+  },
+  {
+   "host": "debian12-a",
+   "label": "linux/debian12",
+   "real|strong|right": 6056,
+   "path|strong|right": 23986,
+   "path|weak|right": 16014
+  },
+  {
+   "host": "fedora44-a",
+   "label": "linux/fedora44",
+   "real|strong|right": 2351,
+   "path|strong|right": 14002,
+   "path|weak|right": 25968,
+   "path|none|-": 30
+  },
+  {
+   "host": "iot23-192.168.1.132",
+   "label": "linux/unspecified",
+   "real|strong|right": 141,
+   "path|strong|right": 989,
+   "path|weak|right": 1549,
+   "path|none|-": 282
+  },
+  {
+   "host": "macos15-a",
+   "label": "macos/macos15",
+   "real|strong|right": 5219,
+   "path|strong|right": 14104,
+   "path|weak|right": 23896,
+   "path|none|-": 2000
+  },
+  {
+   "host": "macos26-a",
+   "label": "macos/macos26",
+   "real|strong|right": 4144,
+   "path|strong|right": 14692,
+   "path|weak|right": 23308,
+   "path|none|-": 2000
+  },
+  {
+   "host": "server2019-a",
+   "label": "windows/server2019",
+   "real|strong|right": 6791,
+   "path|strong|right": 14066,
+   "path|weak|right": 25934
+  },
+  {
+   "host": "server2022-a",
+   "label": "windows/server2022",
+   "real|strong|right": 5424,
+   "path|strong|right": 14043,
+   "path|weak|right": 25957
+  },
+  {
+   "host": "server2025-a",
+   "label": "windows/server2025",
+   "real|strong|right": 3528,
+   "path|strong|right": 14034,
+   "path|weak|right": 25966
+  },
+  {
+   "host": "ubuntu2604-a",
+   "label": "linux/ubuntu26.04",
+   "real|strong|right": 6835,
+   "path|strong|right": 14002,
+   "path|weak|right": 25967,
+   "path|none|-": 31
+  },
+  {
+   "host": "unsw-android-phone-1",
+   "label": "linux/android",
+   "real|strong|right": 327,
+   "path|strong|right": 3473,
+   "path|weak|right": 3067
+  },
+  {
+   "host": "unsw-android-phone-2",
+   "label": "linux/android",
+   "real|strong|right": 1991,
+   "path|strong|right": 23313,
+   "path|weak|right": 16507
+  },
+  {
+   "host": "unsw-dropcam",
+   "label": "linux/unspecified",
+   "real|strong|right": 251,
+   "path|strong|right": 2208,
+   "path|weak|right": 2764
+  },
+  {
+   "host": "unsw-galaxy-tab",
+   "label": "linux/android",
+   "real|strong|right": 15870,
+   "path|strong|right": 21618,
+   "path|weak|right": 18382
+  },
+  {
+   "host": "unsw-iphone",
+   "label": "macos/ios",
+   "real|strong|right": 39,
+   "path|strong|right": 336,
+   "path|weak|right": 444
+  },
+  {
+   "host": "unsw-macbook",
+   "label": "macos/unspecified",
+   "real|strong|right": 4308,
+   "path|strong|right": 16874,
+   "path|weak|right": 23048
+  },
+  {
+   "host": "unsw-macbook-or-iphone",
+   "label": "macos/unspecified",
+   "real|strong|right": 182,
+   "path|strong|right": 1582,
+   "path|weak|right": 2058
+  },
+  {
+   "host": "unsw-nest-dropcam",
+   "label": "linux/unspecified",
+   "real|strong|right": 29,
+   "path|strong|right": 232,
+   "path|weak|right": 348
+  },
+  {
+   "host": "unsw-philips-hue",
+   "label": "linux/unspecified",
+   "real|strong|right": 16970,
+   "path|strong|right": 16088,
+   "path|weak|right": 20004,
+   "path|none|-": 3908
+  },
+  {
+   "host": "unsw-wemo-switch",
+   "label": "linux/unspecified",
+   "real|strong|right": 29991,
+   "path|strong|right": 16085,
+   "path|weak|right": 23891
+  },
+  {
+   "host": "unsw-withings-baby-monitor",
+   "label": "linux/unspecified",
+   "real|strong|right": 5586,
+   "path|strong|right": 16035,
+   "path|weak|right": 23965
+  }
+ ],
+ "epsilon": 0.05543824567687473,
+ "clusters": 258,
+ "args": {
+  "model": "models/v4_nomult",
+  "test": "data/test/merged/labeled.jsonl",
+  "reference": [
+   "data/reference/mawi-2017/records/mawi_20170703.jsonl",
+   "data/train/mawi/records/mawi_day1_isn.jsonl",
+   "data/test/honeypot/records/hp-20260928-23.jsonl"
+  ],
+  "reference_sample": 300000,
+  "max_fit": 100000,
+  "tiers": [
+   "A",
+   "C"
+  ],
+  "per_host": 2000,
+  "seed": 0,
+  "out": "results/final/confidence_AC_insample",
+  "in_sample": true,
+  "min_cluster_size": 15,
+  "min_samples": 5,
+  "epsilon": "auto",
+  "epsilon_pct": 95,
+  "epsilon_sample": 3000,
+  "max_repeat": 25,
+  "max_block": 4000,
+  "purity": 0.9,
+  "main_scale": 1.0,
+  "ref_min_dst": 100,
+  "ref_min_sources": 3,
+  "ref_min_labeled": 0.5
+ }
+}

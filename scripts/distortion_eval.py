@@ -18,6 +18,17 @@ Outcome of a distorted connection, family level:
   flagged   novel or unnamed (for seen hosts)
   mixed     a mixed cluster
 Outputs: outcomes.csv (per scenario, method, feature set, host), summary.txt, run.json.
+
+Post-freeze additions (2026-11-06; SPEC 9.4.6), all on the A1+A2+B table so every method sees the same tuple:
+  --groups none     an undistorted scenario: the flag rate on normal traffic (the cost of each check)
+  --tiers / --retrans-filter   the same record selection as evaluate.py's final runs
+  methods coarse    family from the coarse key K2 (options, TTL bucket, DF; SPEC 9.4.4), no consistency check
+          rules     rule_ttl: K2 family, flagged when the handshake ACK's TTL differs from the SYN's (B ttl_change);
+                    rule_lookup: K2 family, flagged when the exact A1+A2+B tuple was never seen (training hosts or
+                    reference): an embedding-free consistency check on the same features
+          k2enc     k2+encoder: K2 family, flagged when the encoder (A1+A2+B) does not name the same family
+                    (+ k2+enc_strict: only when it names another family; k2+enc_lookup: only if the tuple is also unseen)
+                    (+ k2+enc_anchor: k2+enc_lookup, with training hosts' unclustered tuples as anchors within epsilon)
 """
 import argparse
 import csv
@@ -37,7 +48,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import distort as dist  # noqa: E402
 import evaluate as ev  # noqa: E402
 from baseline_p0f import p0f_family, parse_telltale  # noqa: E402
-from train_encoder import MASK_CONFIGS, embed_records, load_jsonl  # noqa: E402
+from extract_connections import RetransFilter  # noqa: E402
+from train_encoder import MASK_CONFIGS, NUM_INDEX, embed_records, load_jsonl  # noqa: E402
 
 DPREFIX = "D|"
 
@@ -57,22 +69,27 @@ def run_p0f(drecs, args):
     """Rebuild every distorted record as a SYN from a unique address, run Telltale's f0p, return verdicts."""
     os.makedirs(args.out, exist_ok=True)
     pcap = os.path.join(args.out, "p0f_distorted_syns.pcap")
-    addr = {}
+    addr, where, count = {}, {}, Counter()
     with open(pcap, "wb") as f:
         w = dpkt.pcap.Writer(f, snaplen=262144, linktype=dpkt.pcap.DLT_EN10MB)
         for i, r in enumerate(drecs):
+            if ":" in (r.get("dst") or ""):                    # syn_packet writes IPv4 only: IPv6 SYNs get no verdict
+                continue
             g = r["host"]
             if g not in addr:
                 n = len(addr) + 1
                 addr[g] = f"10.{n // 65536 % 256}.{n // 256 % 256}.{n % 256}"
-            w.writepkt(dist.syn_packet(r, addr[g]), ts=1_000_000 + i * 0.001)
+            sport = 1024 + count[g] % 60000                    # unique port per copy (as baseline_p0f --rebuild)
+            count[g] += 1
+            w.writepkt(dist.syn_packet(r, addr[g], sport), ts=1_000_000 + i * 0.001)
+            where[id(r)] = (addr[g], sport)
     out = os.path.join(args.out, "p0f_distorted.txt")
     with open(out, "w") as fo, open(out + ".log", "w") as fe:
         subprocess.run([args.telltale, "--config", "config/pipeline.yaml", "replay", "--path", os.path.abspath(pcap),
                         "--format", "text", "--output", "per-session"], cwd=args.telltale_dir, stdout=fo, stderr=fe,
                        check=True)
     verdict = parse_telltale(out)
-    return {id(r): verdict.get((addr[r["host"]], r["syn"].get("sport") or 40000)) for r in drecs}
+    return {id(r): verdict.get(where[id(r)]) if id(r) in where else None for r in drecs}
 
 
 def main():
@@ -90,6 +107,8 @@ def main():
     ap.add_argument("--telltale", default=os.path.expanduser("~/Documents/telltale/target/debug/telltale-pf.exe"))
     ap.add_argument("--telltale-dir", default=os.path.expanduser("~/Documents/telltale"))
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--tiers", nargs="+", help="keep only these label tiers, e.g. A C (as evaluate.py)")
+    ap.add_argument("--retrans-filter", action="store_true", help="drop late retransmissions (as evaluate.py)")
     a = ap.parse_args()
     # clustering settings identical to evaluate.py defaults
     a.min_cluster_size, a.min_samples, a.epsilon, a.epsilon_pct, a.epsilon_sample = 15, 5, "auto", 95, 3000
@@ -98,7 +117,9 @@ def main():
 
     model, meta, allowed = ev.load_model(a.model, a.test)
     fsets = a.features or allowed
-    recs = [r for r in load_jsonl(a.test) if r.get("label") and r.get("host")]
+    rfl = RetransFilter() if a.retrans_filter else None
+    recs = [r for r in load_jsonl(a.test) if r.get("label") and r.get("host")
+            and (rfl is None or rfl.keep(r)) and (not a.tiers or r.get("tier", "A") in a.tiers)]
     host_label = {r["host"]: r["label"] for r in recs}
     hosts = sorted(host_label)
     fam_of = {h: l.split("/")[0] for h, l in host_label.items()}
@@ -111,7 +132,8 @@ def main():
     sample = {h: rng.sample(v, min(a.per_host, len(v))) for h, v in by_host.items()}
     tmpl = dist.templates(recs)
     ctx = {"templates": tmpl}
-    scen = [s for s in dist.scenarios() if s[1] in a.groups]
+    scen = ([("none", "none", None, None, lambda rec, rng, ctx: rec)] if "none" in a.groups else []) + \
+        [s for s in dist.scenarios() if s[1] in a.groups]
     drecs, dmeta = [], {}
     for name, group, strength, fams, fn in scen:
         for h in hosts:
@@ -160,6 +182,7 @@ def main():
         print("p0f done", flush=True)
 
     host_label_all = dict(host_label)
+    enc_names, enc_kcl, enc_anchor = {}, None, {}
     for fs in fsets:
         table = ev.Table(recs + ref + drecs, fs)
         E = embed_records(model, table.reps, *MASK_CONFIGS[fs])
@@ -194,12 +217,33 @@ def main():
                 train = [(k, host_label_all[hh], n) for k, hh, n in lrows if hh != h]
                 names, _ = ev.name_clusters(kcl, n_cl, train, a.purity)
                 names = ev.apply_reference_names(names, ref_info)
+                if m == "encoder" and fs == "A1+A2+B":
+                    enc_names[h] = names["family"]
+                    # anchors (post-freeze, 2026-11-18): training hosts' tuples in no named cluster, each named by its
+                    # own labels; consulted only when the reference clusters give no name, within epsilon
+                    unnamed = lambda k: kcl[k] < 0 or names["family"][kcl[k]] in (ev.UNNAMED, ev.MIXED)  # noqa: E731
+                    alab = defaultdict(Counter)
+                    for k, hh, n in lrows:
+                        if hh != h and unnamed(k):
+                            alab[k][fam_of[hh]] += n
+                    afam = {k: ev.name_from_counts(c, a.purity, "family") for k, c in alab.items()}
+                    akeys = np.array([k for k, f in afam.items() if f in FAMS], dtype=np.int64)
+                    qkeys = sorted({k for g in groups_of[h] for k, _ in drows[g] if unnamed(k)})
+                    enc_anchor[h] = {}
+                    if len(akeys) and qkeys:
+                        idx, d = space.nearest(np.array(qkeys, dtype=np.int64), akeys)
+                        enc_anchor[h] = {k: afam[int(akeys[i])] for k, i, dd in zip(qkeys, idx, d) if dd <= space.eps}
                 for g in groups_of[h]:
                     flagged = [(k, n) for k, n in drows[g] if kcl[k] < 0 or names["family"][kcl[k]] == ev.UNNAMED]
                     near = ev.closest_known(space, [k for k, _ in flagged], ref_cluster, names, a.hint_max)
                     record(m, fs, g, [(names["family"][kcl[k]] if kcl[k] >= 0 else ev.NOVEL, n) for k, n in drows[g]],
                            [(near[k][0] if near[k] else None, n) for k, n in flagged])
+            if m == "encoder" and fs == "A1+A2+B":
+                enc_kcl = kcl
             print(f"[{fs}] {m}: epsilon {space.eps:.4f}, {n_cl} clusters", flush=True)
+        if fs == "A1+A2+B" and {"coarse", "rules", "k2enc"} & set(a.methods):
+            coarse_methods(a, table, ref_keys, lrows, drows, hosts, host_label_all, fam_of, groups_of, record,
+                           enc_names, enc_kcl, enc_anchor)
         if "exact" in a.methods and fs == "A1":
             ref_strings = {ev.ja4t(table.reps[k]) for k in ref_keys}
             for h in hosts:
@@ -226,6 +270,8 @@ def main():
                        sample_weight=[n / tot[hh] for _, hh, n in tr])
                 for g in groups_of[h]:
                     ks = [k for k, _ in drows[g]]
+                    if not ks:          # a scenario that changed none of this host's connections
+                        continue
                     record("rf", fs, g, list(zip(rf.predict(X[ks]), [n for _, n in drows[g]])))
         print(f"[{fs}] done", flush=True)
 
@@ -242,6 +288,65 @@ def main():
     write_summary(rows, a)
 
 
+FAMS = ("linux", "windows", "macos")
+
+
+def coarse_methods(a, table, ref_keys, lrows, drows, hosts, host_label, fam_of, groups_of, record, enc_names, enc_kcl,
+                   enc_anchor=None):
+    """K2 family (coarse_key.py, exact match on options / TTL bucket / DF) and the consistency checks on top of it."""
+    k2 = {}
+
+    def key2(k):
+        if k not in k2:
+            k2[k] = ev.k2_key(table.reps[k])
+        return k2[k]
+    groups = defaultdict(list)
+    for k in ref_keys:
+        groups[key2(int(k))].append(int(k))
+    ref_info = ev.reference_names(groups, table, a.purity, a.ref_min_sources, a.ref_min_labeled)
+    ref_full = {int(k) for k in ref_keys}
+    i_ttl, i_b = NUM_INDEX["ttl_change"], NUM_INDEX["present_b"]
+    for h in hosts:
+        comp = defaultdict(Counter)
+        seen_full = set(ref_full)
+        for k, hh, n in lrows:
+            if hh != h:
+                comp[key2(k)][fam_of[hh]] += n
+                seen_full.add(k)
+
+        def fam(k):
+            s = key2(k)
+            if s not in groups:
+                return ev.NOVEL
+            if comp.get(s):
+                return ev.name_from_counts(comp[s], a.purity, "family")
+            rn = ref_info[s]["name"]
+            return ev.level_label(rn, "family") if rn else ev.UNNAMED
+        for g in groups_of[h]:
+            base = [(k, fam(k), n) for k, n in drows[g]]
+            if "coarse" in a.methods:
+                record("coarse", "K2", g, [(f, n) for _, f, n in base])
+            if "rules" in a.methods:
+                ttl_bad = lambda k: table.feats[k][3][i_b] > 0 and table.feats[k][3][i_ttl] != 0  # noqa: E731
+                record("rule_ttl", "K2+B", g, [(ev.NOVEL if f in FAMS and ttl_bad(k) else f, n) for k, f, n in base])
+                record("rule_lookup", "A1+A2+B", g, [(ev.NOVEL if f in FAMS and k not in seen_full else f, n)
+                                                     for k, f, n in base])
+            if "k2enc" in a.methods and h in enc_names:
+                en = enc_names[h]
+                ef = lambda k: en[enc_kcl[k]] if enc_kcl[k] >= 0 else ev.NOVEL  # noqa: E731
+                record("k2+encoder", "A1+A2+B", g, [(ev.NOVEL if f in FAMS and ef(k) != f else f, n) for k, f, n in base])
+                # variants (post-freeze, 2026-11-13): fewer false flags from unnamed clusters
+                record("k2+enc_strict", "A1+A2+B", g,          # flag only when the encoder names another family
+                       [(ev.NOVEL if f in FAMS and ef(k) in FAMS and ef(k) != f else f, n) for k, f, n in base])
+                record("k2+enc_lookup", "A1+A2+B", g,          # flag only when the tuple is unseen AND the encoder disagrees
+                       [(ev.NOVEL if f in FAMS and k not in seen_full and ef(k) != f else f, n) for k, f, n in base])
+                anc = (enc_anchor or {}).get(h, {})
+                efa = lambda k: ef(k) if ef(k) in FAMS else anc.get(k, ef(k))  # noqa: E731  (anchors only as fallback)
+                record("k2+enc_anchor", "A1+A2+B", g,          # as k2+enc_lookup, plus training-host anchors
+                       [(ev.NOVEL if f in FAMS and k not in seen_full and efa(k) != f else f, n) for k, f, n in base])
+    print("coarse / rules / k2+encoder done", flush=True)
+
+
 def write_summary(rows, a):
     """Per scenario x method x feature set: shares of correct / fooled (target) / flagged, pooled over hosts."""
     agg = defaultdict(Counter)
@@ -250,11 +355,14 @@ def write_summary(rows, a):
         for k in ("n", "correct", "fooled", "target", "flagged", "mixed"):
             agg[key][k] += r[k]
     methods = [("p0f", "p0f.fp"), ("exact", "A1"), ("gower", "A1"), ("gower", "A1+A2+B"), ("encoder", "A1"),
-               ("encoder", "A1+A2"), ("encoder", "A1+B"), ("encoder", "A1+A2+B"), ("rf", "A1+A2+B")]
-    order = [s[0] for s in dist.scenarios()]
+               ("encoder", "A1+A2"), ("encoder", "A1+B"), ("encoder", "A1+A2+B"), ("rf", "A1+A2+B"),
+               ("coarse", "K2"), ("rule_ttl", "K2+B"), ("rule_lookup", "A1+A2+B"), ("k2+encoder", "A1+A2+B"),
+               ("k2+enc_strict", "A1+A2+B"), ("k2+enc_lookup", "A1+A2+B"), ("k2+enc_anchor", "A1+A2+B")]
+    methods = [m for m in methods if any(r["method"] == m[0] and r["features"] == m[1] for r in rows)]
+    order = ["none"] + [s[0] for s in dist.scenarios()]
     lines = ["Distortion experiment (family level, pooled over held-out hosts). Cells: correct / fooled / flagged",
              "(spoof: fooled = labeled as the imitated OS; correct for the unseen Mac = novel or unnamed)", ""]
-    for group in ("path", "tuning", "spoof"):
+    for group in ("none", "path", "tuning", "spoof"):
         scs = [s for s in order if any(k[0] == group and k[1] == s for k in agg)]
         if not scs:
             continue

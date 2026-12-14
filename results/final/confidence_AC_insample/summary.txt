@@ -1,0 +1,28 @@
+Strong vs Weak, IN-SAMPLE (no holdout), encoder A1+A2+B (epsilon 0.0554, 258 clusters), tiers A C
+strong = exact tuple seen (reference or other labeled hosts) and named; weak = unseen, named by encoder
+(cluster or anchor); none = no name. Family share right among answered; version among hosts with versions.
+
+real connections: 247,717 connections
+  confidence        share family right ver exact ver in set ver right no version ver wrong set size
+  strong            1.000       1.0000     0.298      0.697     0.995      0.000     0.005     2.18
+  weak              0.000
+    weak via cluster  0.000
+    weak via anchor  0.000
+  none              0.000
+  version by true family (strong + weak):     conns  exact  in set  right   none  wrong
+    linux                                    76,631  0.317   0.683  1.000  0.000  0.000
+    macos                                     9,402  0.520   0.480  1.000  0.000  0.000
+    windows                                  72,429  0.249   0.740  0.989  0.000  0.011
+
+path-changed copies (distort.py path group): 1,024,290 connections
+  confidence        share family right ver exact ver in set ver right no version ver wrong set size
+  strong            0.435       1.0000     0.358      0.634     0.991      0.000     0.009     2.05
+  weak              0.547       1.0000     0.335      0.656     0.991      0.000     0.009     2.02
+    weak via cluster  0.489       1.0000     0.249      0.746     0.995      0.000     0.005      nan
+    weak via anchor  0.058       1.0000     0.947      0.016     0.963      0.000     0.037      nan
+  none              0.018
+  version by true family (strong + weak):     conns  exact  in set  right   none  wrong
+    linux                                   401,309  0.316   0.684  1.000  0.000  0.000
+    macos                                    76,780  0.474   0.525  1.000  0.000  0.000
+    windows                                 320,000  0.351   0.627  0.979  0.000  0.021
+

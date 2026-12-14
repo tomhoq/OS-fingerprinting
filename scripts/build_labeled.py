@@ -7,22 +7,32 @@ a cluster or be scored, but remain useful for open-set checks.
 
   python scripts/build_labeled.py --out data/test/merged
 
-Each record gains `dataset` and `tier`. Duplicates across datasets (same conn_id) are
-kept once. Exclusions are explicit below, decided from behaviour, never from signature.
+Each record gains `dataset` and `tier` (A: documented for that machine, including the lab VMs;
+C: documented device or OS; C-indirect: documented for a related model; D: no OS, written to
+device_only.jsonl). labeled.jsonl keeps A, C and C-indirect; evaluate.py --tiers chooses.
+Duplicates (same conn_id in the UNSW files) and late SYN retransmissions (same 4-tuple and ISN,
+see RetransFilter) are kept once. Exclusions are explicit below, decided from behaviour, never
+from signature.
 """
 import argparse
 import csv
 import datetime as dt
 import json
 import os
+import sys
 from collections import Counter, defaultdict
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from extract_connections import RetransFilter  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LABELS = os.path.join(HERE, "..", "labels")
 SOURCES = [("cic-ids2017", "data/test/cic-ids2017/records/cic_monday.jsonl"),
            ("unsw-daily", "data/test/unsw-daily/records/unsw.jsonl"),
            ("unsw-iotraffic", "data/test/unsw-iotraffic/records/unsw_iotraffic.jsonl"),
-           ("iot-23", "data/test/iot23/records/iot23.jsonl")]
+           ("iot-23", "data/test/iot23/records/iot23.jsonl"),
+           ("lab", "data/test/lab/records/lab.jsonl")]
+TIER_OF_DATASET = {"cic-ids2017": "A", "lab": "A"}       # labels in the records themselves
 
 
 def host_labels():
@@ -53,6 +63,7 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     labels = host_labels()
     seen = set()
+    retrans = RetransFilter()
     table = defaultdict(Counter)
     dropped = Counter()
     with open(os.path.join(a.out, "labeled.jsonl"), "w") as fl, open(os.path.join(a.out, "device_only.jsonl"), "w") as fd:
@@ -70,7 +81,10 @@ def main():
                         continue
                     if ds.startswith("unsw"):
                         seen.add(r["conn_id"])
-                    label, tier = labels.get(r["host"], (r.get("label"), "A" if ds == "cic-ids2017" else "D"))
+                    if not retrans.keep(r):
+                        dropped["late SYN retransmission"] += 1
+                        continue
+                    label, tier = labels.get(r["host"], (r.get("label"), TIER_OF_DATASET.get(ds, "D")))
                     r["label"], r["dataset"], r["tier"] = label, ds, tier
                     known = label and not label.startswith("device/")
                     (fl if known else fd).write(json.dumps(r) + "\n")

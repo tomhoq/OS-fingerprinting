@@ -1,0 +1,384 @@
+{
+ "args": {
+  "model": "models/v4_nomult",
+  "test": null,
+  "reference": [
+   "data/train/mawi/records/mawi_day1_isn.jsonl",
+   "data/test/honeypot/records/hp-20260928-23.jsonl"
+  ],
+  "reference_sample": 300000,
+  "out": "results/clusters_ref2026",
+  "features": null,
+  "methods": [
+   "exact",
+   "gower",
+   "encoder",
+   "rf"
+  ],
+  "min_cluster_size": 15,
+  "min_samples": 5,
+  "epsilon": "auto",
+  "epsilon_pct": 95,
+  "epsilon_sample": 3000,
+  "purity": 0.9,
+  "ref_min_dst": 100,
+  "ref_min_sources": 3,
+  "hint_max": 0.9,
+  "ref_min_labeled": 0.5,
+  "scales": [
+   0.5,
+   0.75,
+   1.0,
+   1.5,
+   2.0,
+   3.0
+  ],
+  "main_scale": 1.0,
+  "max_repeat": 25,
+  "max_fit": 100000,
+  "max_block": 4000,
+  "seed": 0,
+  "holdout": "host",
+  "tiers": null,
+  "clusters_only": true
+ },
+ "model_meta": {
+  "feature_version": 3,
+  "emb_dim": 32,
+  "opt_vocab": [
+   "PAD",
+   "EMPTY",
+   "MSS",
+   "NOP",
+   "WS",
+   "SOK",
+   "TS",
+   "EOL",
+   "SACK",
+   "TFO",
+   "MPTCP",
+   "OTHER"
+  ],
+  "max_opts": 12,
+  "ttl_buckets": [
+   32,
+   64,
+   128,
+   255
+  ],
+  "hs_outcomes": [
+   "ACK",
+   "RST",
+   "NONE"
+  ],
+  "cat_specs": [
+   [
+    "shift",
+    16,
+    4,
+    "A1"
+   ],
+   [
+    "ttl_bucket",
+    5,
+    4,
+    "A2"
+   ],
+   [
+    "hs_outcome",
+    4,
+    3,
+    "B"
+   ],
+   [
+    "ipid_change",
+    5,
+    3,
+    "B"
+   ]
+  ],
+  "cat_missing": {
+   "ttl_bucket": 4,
+   "hs_outcome": 3,
+   "ipid_change": 4
+  },
+  "num_specs": [
+   [
+    "win_norm",
+    "A1"
+   ],
+   [
+    "win_per_mss_log",
+    "A1"
+   ],
+   [
+    "mss_log",
+    "A1"
+   ],
+   [
+    "mss_absent",
+    "A1"
+   ],
+   [
+    "df",
+    "A2"
+   ],
+   [
+    "ipid_zero",
+    "A2"
+   ],
+   [
+    "ecn_setup",
+    "A2"
+   ],
+   [
+    "ts_val_zero",
+    "A2"
+   ],
+   [
+    "ts_ecr_nonzero",
+    "A2"
+   ],
+   [
+    "urg_ptr_no_flag",
+    "A2"
+   ],
+   [
+    "ack_nonzero",
+    "A2"
+   ],
+   [
+    "reserved_bits",
+    "A2"
+   ],
+   [
+    "payload_in_syn",
+    "A2"
+   ],
+   [
+    "eol_pad",
+    "A2"
+   ],
+   [
+    "isn_eq_dst",
+    "A2"
+   ],
+   [
+    "ipid_54321",
+    "A2"
+   ],
+   [
+    "ack_bytes_log",
+    "B"
+   ],
+   [
+    "ack_ratio_log",
+    "B"
+   ],
+   [
+    "ttl_change",
+    "B"
+   ],
+   [
+    "ack_win_absent",
+    "B"
+   ],
+   [
+    "present_a2",
+    "P"
+   ],
+   [
+    "present_b",
+    "P"
+   ]
+  ],
+  "augment": {
+   "ttl": 0.8,
+   "mss": 0.4,
+   "ipid": 0.1,
+   "strip_opt": 0.02,
+   "ecn_bleach": 0.02
+  },
+  "args": {
+   "cmd": "train",
+   "train": "data/train/mawi/records/mawi_day1.jsonl",
+   "eval": null,
+   "out": "models/v4_nomult",
+   "steps": 3000,
+   "batch": 512,
+   "lr": 0.001,
+   "temperature": 0.1,
+   "dim": 32,
+   "mask_a2": 0.3,
+   "mask_b": 0.3,
+   "cap_per_family": 3200,
+   "eval_every": 250,
+   "seed": 0
+  }
+ },
+ "reference": [
+  {
+   "path": "data/train/mawi/records/mawi_day1_isn.jsonl",
+   "records": 3110154,
+   "dropped_retransmissions": 40535,
+   "sampled": 300000,
+   "dropped_labeled_hosts": 0,
+   "reference_labels_in_sample": {
+    "scanner/zmap": 17606,
+    "None": 282394
+   }
+  },
+  {
+   "path": "data/test/honeypot/records/hp-20260928-23.jsonl",
+   "records": 682,
+   "dropped_retransmissions": 10,
+   "sampled": 682,
+   "dropped_labeled_hosts": 0,
+   "reference_labels_in_sample": {
+    "None": 467,
+    "scanner/masscan": 189,
+    "scanner/zmap": 26
+   }
+  }
+ ],
+ "clusters": {
+  "gower/A1": {
+   "epsilon": 0.01925941093625543,
+   "clusters": 69,
+   "cluster_hash": "38ee190ed0af134e",
+   "reference_connections": 300682,
+   "noise_share": 0.04007556155672776,
+   "largest_cluster_share": 0.3844826095343253,
+   "median_cluster_connections": 79.0,
+   "clusters_over_1pct": 7,
+   "clusters_under_100_connections": 37,
+   "reference_named_clusters": 0,
+   "reference_named_share": 0.0,
+   "reference_names": {},
+   "scan_like_unnamed_clusters": 13,
+   "scan_like_unnamed_share": 0.8748877551699137
+  },
+  "encoder/A1": {
+   "epsilon": 0.018006634548607528,
+   "clusters": 88,
+   "cluster_hash": "ea035af8a3000609",
+   "reference_connections": 300682,
+   "noise_share": 0.006907629987827679,
+   "largest_cluster_share": 0.3618873095163661,
+   "median_cluster_connections": 98.5,
+   "clusters_over_1pct": 9,
+   "clusters_under_100_connections": 44,
+   "reference_named_clusters": 0,
+   "reference_named_share": 0.0,
+   "reference_names": {},
+   "scan_like_unnamed_clusters": 27,
+   "scan_like_unnamed_share": 0.7538163242229332
+  },
+  "gower/A1+A2": {
+   "epsilon": 0.01162262943804154,
+   "clusters": 110,
+   "cluster_hash": "3c828efa32ec9285",
+   "reference_connections": 300682,
+   "noise_share": 0.03687616817767614,
+   "largest_cluster_share": 0.3593963057316367,
+   "median_cluster_connections": 73.5,
+   "clusters_over_1pct": 13,
+   "clusters_under_100_connections": 61,
+   "reference_named_clusters": 2,
+   "reference_named_share": 0.06433707371907862,
+   "reference_names": {
+    "scanner/zmap": 2
+   },
+   "scan_like_unnamed_clusters": 23,
+   "scan_like_unnamed_share": 0.697324748405292
+  },
+  "encoder/A1+A2": {
+   "epsilon": 0.017619024871934355,
+   "clusters": 144,
+   "cluster_hash": "0bb7f60d4cf22cb5",
+   "reference_connections": 300682,
+   "noise_share": 0.007143759852601739,
+   "largest_cluster_share": 0.3593963057316367,
+   "median_cluster_connections": 79.0,
+   "clusters_over_1pct": 12,
+   "clusters_under_100_connections": 77,
+   "reference_named_clusters": 2,
+   "reference_named_share": 0.06438030876474149,
+   "reference_names": {
+    "scanner/zmap": 2
+   },
+   "scan_like_unnamed_clusters": 47,
+   "scan_like_unnamed_share": 0.7260594249073772
+  },
+  "gower/A1+B": {
+   "epsilon": 0.007311647477026972,
+   "clusters": 118,
+   "cluster_hash": "d6df1aecd987d4ba",
+   "reference_connections": 300682,
+   "noise_share": 0.04156218197298145,
+   "largest_cluster_share": 0.38262682834356565,
+   "median_cluster_connections": 46.5,
+   "clusters_over_1pct": 7,
+   "clusters_under_100_connections": 79,
+   "reference_named_clusters": 0,
+   "reference_named_share": 0.0,
+   "reference_names": {},
+   "scan_like_unnamed_clusters": 22,
+   "scan_like_unnamed_share": 0.8843362755336203
+  },
+  "encoder/A1+B": {
+   "epsilon": 0.019950929513097636,
+   "clusters": 136,
+   "cluster_hash": "9d54f95a475c6914",
+   "reference_connections": 300682,
+   "noise_share": 0.008703547269207967,
+   "largest_cluster_share": 0.3600481571893229,
+   "median_cluster_connections": 50.0,
+   "clusters_over_1pct": 9,
+   "clusters_under_100_connections": 91,
+   "reference_named_clusters": 1,
+   "reference_named_share": 0.00031594841061320596,
+   "reference_names": {
+    "scanner/zmap": 1
+   },
+   "scan_like_unnamed_clusters": 36,
+   "scan_like_unnamed_share": 0.7438855668114487
+  },
+  "gower/A1+A2+B": {
+   "epsilon": 0.005870807529781467,
+   "clusters": 160,
+   "cluster_hash": "8c9773022dcc87a5",
+   "reference_connections": 300682,
+   "noise_share": 0.038968079233209885,
+   "largest_cluster_share": 0.3590138418661576,
+   "median_cluster_connections": 43.0,
+   "clusters_over_1pct": 13,
+   "clusters_under_100_connections": 105,
+   "reference_named_clusters": 2,
+   "reference_named_share": 0.06399784489926234,
+   "reference_names": {
+    "scanner/zmap": 2
+   },
+   "scan_like_unnamed_clusters": 35,
+   "scan_like_unnamed_share": 0.6970287546311386
+  },
+  "encoder/A1+A2+B": {
+   "epsilon": 0.025338598979441223,
+   "clusters": 177,
+   "cluster_hash": "5098c8f4d6ecfa5b",
+   "reference_connections": 300682,
+   "noise_share": 0.00884988126991304,
+   "largest_cluster_share": 0.3590138418661576,
+   "median_cluster_connections": 43.0,
+   "clusters_over_1pct": 12,
+   "clusters_under_100_connections": 116,
+   "reference_named_clusters": 2,
+   "reference_named_share": 0.06404773149041179,
+   "reference_names": {
+    "scanner/zmap": 2
+   },
+   "scan_like_unnamed_clusters": 49,
+   "scan_like_unnamed_share": 0.725899787815699
+  }
+ }
+}

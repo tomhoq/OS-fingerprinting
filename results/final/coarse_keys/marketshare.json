@@ -1,0 +1,45 @@
+{
+ "source": "StatCounter Global Stats, all platforms, October 2026, retrieved 2026-11-06",
+ "urls": [
+  "https://gs.statcounter.com/os-market-share",
+  "https://gs.statcounter.com/os-market-share/all/japan"
+ ],
+ "raw": {
+  "worldwide": {
+   "Android": 44.56,
+   "Windows": 29.08,
+   "iOS": 17.45,
+   "OS X": 3.74,
+   "macOS": 2.2,
+   "Linux": 2.15
+  },
+  "japan": {
+   "Windows": 36.25,
+   "iOS": 28.98,
+   "Android": 24.21,
+   "OS X": 4.73,
+   "macOS": 2.73,
+   "Linux": 2.59
+  }
+ },
+ "mapping": {
+  "Android": "linux",
+  "Linux": "linux",
+  "Windows": "windows",
+  "iOS": "macos",
+  "OS X": "macos",
+  "macOS": "macos"
+ },
+ "families_normalised": {
+  "worldwide": {
+   "linux": 0.47096188747731405,
+   "windows": 0.2932042750554547,
+   "macos": 0.23583383746723127
+  },
+  "japan": {
+   "linux": 0.2693738064127048,
+   "windows": 0.36435822695748316,
+   "macos": 0.36626796662981204
+  }
+ }
+}

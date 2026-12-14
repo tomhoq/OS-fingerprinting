@@ -1,0 +1,39 @@
+encoder: epsilon 0.0554, 258 clusters
+gower: epsilon 0.1000, 177 clusters
+exact done
+coarse K2 done
+rf done
+Random per-connection split, 5 folds (seed 0): 247717 labeled connections, 32 hosts, tiers A C; reference 600682 connections
+Per connection; version: right = the answer (a set) contains the true version; single = 1/set size when right; set = mean versions per answer
+
+level    method     hosts  named right/named right/all single   set
+family   coarse K2  CIC    1.000       1.000     1.000  1.000 1.000
+family   coarse K2  test   1.000       1.000     1.000  1.000 1.000
+family   coarse K2  all    1.000       1.000     1.000  1.000 1.000
+family   encoder    CIC    0.994       1.000     0.994  1.000 1.000
+family   encoder    test   0.903       1.000     0.903  1.000 1.000
+family   encoder    all    0.952       1.000     0.952  1.000 1.000
+family   exact      CIC    1.000       1.000     1.000  1.000 1.000
+family   exact      test   0.998       1.000     0.998  1.000 1.000
+family   exact      all    0.999       1.000     0.999  1.000 1.000
+family   gower      CIC    0.999       1.000     0.999  1.000 1.000
+family   gower      test   0.988       1.000     0.988  1.000 1.000
+family   gower      all    0.993       1.000     0.993  1.000 1.000
+family   rf         CIC    1.000       1.000     1.000  1.000 1.000
+family   rf         test   1.000       1.000     1.000  1.000 1.000
+family   rf         all    1.000       1.000     1.000  1.000 1.000
+version  coarse K2  CIC    1.000       1.000     1.000  0.167 6.000
+version  coarse K2  test   1.000       0.900     0.900  0.204 5.353
+version  coarse K2  all    1.000       0.963     0.963  0.180 5.761
+version  encoder    CIC    0.998       0.992     0.991  0.412 2.679
+version  encoder    test   0.816       1.000     0.816  0.792 1.416
+version  encoder    all    0.931       0.995     0.926  0.535 2.270
+version  exact      CIC    1.000       0.999     0.999  0.391 2.825
+version  exact      test   0.999       1.000     0.999  0.737 1.525
+version  exact      all    1.000       0.999     0.999  0.519 2.344
+version  gower      CIC    0.999       1.000     0.999  0.355 3.254
+version  gower      test   0.979       1.000     0.979  0.621 2.098
+version  gower      all    0.991       1.000     0.991  0.452 2.832
+version  rf         CIC    1.000       0.462     0.462  0.462 1.000
+version  rf         test   1.000       0.859     0.859  0.859 1.000
+version  rf         all    1.000       0.609     0.609  0.609 1.000

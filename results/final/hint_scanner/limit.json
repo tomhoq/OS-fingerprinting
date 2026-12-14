@@ -1,0 +1,15 @@
+{
+ "cic_limit": 0.2805,
+ "scanner_limit": 0.41664621233940125,
+ "limit": 0.2805,
+ "share": 0.01,
+ "features": "A1+A2+B",
+ "rule": "min(CIC limit, largest distance with <= 1% of scanner-signature reference connections given an OS hint); chosen on the export's reference sample (seed 0)",
+ "export": "models/v4_nomult/telltale_anchors",
+ "reference": [
+  "data/reference/mawi-2017/records/mawi_20170703.jsonl",
+  "data/train/mawi/records/mawi_day1_isn.jsonl",
+  "data/test/honeypot/records/hp-20260928-23.jsonl"
+ ],
+ "reference_sample": 300000
+}

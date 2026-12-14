@@ -67,10 +67,6 @@ for round in $(seq 1 "$ROUNDS"); do
     done
     command -v git >/dev/null && { mark git github.com; timeout 60 git ls-remote https://github.com/git/git HEAD >/dev/null 2>&1; }
     command -v ssh >/dev/null && { mark ssh github.com; timeout 15 ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=8 git@github.com >/dev/null 2>&1; }
-    if [ "$round" = 1 ]; then
-        command -v apt-get >/dev/null && { mark packages apt; timeout 300 apt-get update >/dev/null 2>&1; }
-        command -v dnf >/dev/null && { mark packages dnf; timeout 300 dnf -q check-update >/dev/null 2>&1; }
-    fi
 done
 sleep 15                                   # let closing handshakes and late replies arrive
 kill $TCPDUMP 2>/dev/null; wait $TCPDUMP 2>/dev/null; trap - EXIT; restore_ipv6
